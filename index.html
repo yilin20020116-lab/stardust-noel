@@ -1014,6 +1014,8 @@ function tick(){
 }
 
 /* ---------------- UI wiring ---------------- */
+const LIVE_URL='https://yilin20020116-lab.github.io/stardust-noel/';
+function toastLink(pre,label,href,post){const el=$('#toast');el.textContent=pre;const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';l.textContent=label;l.style.cssText='color:var(--gold);pointer-events:auto;text-decoration:underline;text-underline-offset:3px';el.append(l,post);el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),9000);}
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),Math.max(2600,msg.length*130));}
 function renderCard(animate){
   $('#cardTo').textContent=state.to||'你';$('#envTo').textContent=state.to||'你';$('#cardFrom').textContent=state.from||'';
@@ -1187,8 +1189,8 @@ async function startGesture(){
     stopGesture();
     let inFrame=false;try{inFrame=window.top!==window;}catch(_){inFrame=true;}
     const n=e&&e.name;
-    toast(inFrame?'嵌在网页里的版本不允许用摄像头，请在本地版里开启手势。现在可以用鼠标当魔法棒'
-      :n==='NotAllowedError'?'摄像头被拒绝了：点地址栏左侧的图标允许摄像头；Mac 还要在 系统设置 › 隐私与安全性 › 摄像头 里打开这个浏览器'
+    if(inFrame){toastLink('这个预览窗口不允许用摄像头。','打开完整版 ↗',LIVE_URL,'，就能用手势了');return;}
+    toast(n==='NotAllowedError'?'摄像头被拒绝了：点地址栏左侧的图标允许摄像头；Mac 还要在 系统设置 › 隐私与安全性 › 摄像头 里打开这个浏览器'
       :n==='NotFoundError'?'没有找到摄像头。用鼠标或手指当魔法棒也一样好玩'
       :n==='NotReadableError'?'摄像头正被别的应用占用，关掉视频会议等应用后再试'
       :'手势魔法没能启动。用鼠标或手指当魔法棒也一样好玩');
