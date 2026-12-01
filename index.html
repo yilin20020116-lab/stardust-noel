@@ -76,6 +76,14 @@ body.live #actions{animation-delay:.15s}body.live #dock{animation-delay:.35s}bod
 .g-cam video,.g-cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
 .g-cam video{opacity:.38;filter:saturate(0) contrast(1.1);}
 #gConf{font-family:var(--f-mono);font-size:10px;letter-spacing:.14em;color:var(--faint);min-height:1.2em;margin-top:-6px;font-variant-numeric:tabular-nums;}
+#gCal{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);border-bottom:1px solid var(--gold-soft);padding-bottom:2px;}
+#gCal:hover,#gCal:focus-visible{color:var(--gold);}
+#gCalBar{width:168px;height:1px;background:var(--gold-soft);position:relative;margin-top:-4px;}
+#gCalBar i{position:absolute;left:0;top:-1px;height:3px;width:0;background:var(--gold);transition:width .1s linear;}
+#pfBar{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 30px);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;z-index:6;}
+#pfNo{font-family:var(--f-display);font-style:italic;font-size:22px;color:var(--gold);letter-spacing:.04em;}
+#pfHint{font-family:var(--f-mono);font-size:10px;letter-spacing:.16em;color:var(--dim);}
+body.pf-open #dock,body.pf-open #card,body.pf-open #tip{opacity:0;pointer-events:none;}
 #gLabel{font-family:var(--f-body);font-weight:500;font-size:14px;letter-spacing:.3em;color:var(--gold);min-height:1.3em;}
 .g-legend{display:grid;grid-template-columns:auto auto;gap:3px 16px;font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;color:var(--faint);}
 .g-legend b{font-family:var(--f-body);font-weight:500;letter-spacing:.1em;color:var(--dim);margin-right:4px;}
@@ -267,8 +275,6 @@ input[type=range]{width:100%;accent-color:var(--gold);}
 #toast{position:fixed;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 82px);transform:translate(-50%,-8px);padding:10px 20px;background:var(--veil);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--gold-soft);border-bottom:1px solid var(--gold-soft);font-size:12.5px;letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .4s, transform .4s;max-width:calc(100vw - 40px);text-align:center;}
 #toast.show{opacity:1;transform:translate(-50%,0);}
 
-#lightbox{position:fixed;inset:0;z-index:35;background:rgba(2,3,7,.9);display:grid;place-items:center;padding:30px max(16px,env(safe-area-inset-right,0px)) 30px max(16px,env(safe-area-inset-left,0px));}
-#lightbox img{max-height:80vh;max-width:100%;border:10px solid var(--paper);border-bottom-width:40px;box-shadow:0 20px 80px rgba(0,0,0,.6);}
 
 @media (max-width:1100px){ #card{bottom:calc(env(safe-area-inset-bottom,0px) + 100px);} }
 @media (max-width:760px){
@@ -343,7 +349,9 @@ input[type=range]{width:100%;accent-color:var(--gold);}
   <div class="g-cam"><video id="gVideo" playsinline muted></video><canvas id="gCanvas" width="320" height="240"></canvas></div>
   <div id="gLabel">举起你的手</div>
   <div id="gConf" aria-hidden="true"></div>
-  <div class="g-legend"><span data-g="point"><b>食指</b>魔法棒</span><span data-g="pinch"><b>捏合</b>烟花</span><span data-g="open"><b>张手</b>绽放</span><span data-g="fist"><b>握拳</b>聚拢</span><span data-g="victory"><b>比耶</b>换形态</span><span data-g="heart"><b>比心</b>变爱心</span><span data-g="off"><b>再点</b>关闭</span></div>
+  <div id="gCalBar" hidden><i></i></div>
+  <div class="g-legend"><span data-g="point"><b>食指</b>魔法棒</span><span data-g="pinch"><b>捏合</b>烟花</span><span data-g="open"><b>张手</b>绽放</span><span data-g="fist"><b>握拳</b>聚拢</span><span data-g="victory"><b>比耶</b>换形态</span><span data-g="heart"><b>比心</b>变爱心</span><span data-g="photo" id="gPhotoTip" hidden><b>捏照片</b>拿起来</span><span data-g="off"><b>再点</b>关闭</span></div>
+  <button id="gCal" type="button">教它认你的手 ›</button>
 </div>
 
 <aside id="card" class="ui" aria-label="祝福卡片">
@@ -408,11 +416,11 @@ input[type=range]{width:100%;accent-color:var(--gold);}
       <legend>回忆照片</legend>
       <label class="drop" id="drop" for="fPhotos">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 16l4-4 4 4 3-3 5 5M4 5h16v14H4zM15 9h.01"/></svg>
-        <span>点击或拖入照片，它们会变成拍立得环绕在树旁</span>
+        <span>点击或拖入照片，它们会变成拍立得环绕在星光旁</span>
       </label>
       <input type="file" id="fPhotos" accept="image/*" multiple hidden>
       <div class="thumbs" id="thumbs"></div>
-      <p class="note">照片只留在这台设备的当前页面里，不会写进分享链接。点击树旁的拍立得可以放大。</p>
+      <p class="note">照片只留在这台设备的当前页面里，不会写进分享链接。点一下或用手势「捏」住拍立得，就能把它拿到眼前。</p>
       <button class="btn" id="clearPhotos" type="button">清空照片</button>
     </fieldset>
     <fieldset>
@@ -428,7 +436,7 @@ input[type=range]{width:100%;accent-color:var(--gold);}
 </aside>
 
 <div id="toast" role="status"></div>
-<div id="lightbox" hidden><img id="lbImg" alt="回忆照片"></div>
+<div id="pfBar" class="ui" hidden aria-live="polite"><span id="pfNo"></span><span id="pfHint"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -835,11 +843,63 @@ function polaroid(img,idx){
 function addPhotoFiles(files){
   [...files].filter(f=>f.type.startsWith('image/')).slice(0,24-photos.length).forEach(f=>{
     const url=URL.createObjectURL(f);const img=new Image();
-    img.onload=()=>{const sp=polaroid(img,photos.length);sp.userData={url,idx:photos.length};photos.push(sp);photoGroup.add(sp);renderThumbs();toast('已挂上第 '+photos.length+' 张回忆');if(state.shape!=='tree')setShape('tree');};
+    img.onload=()=>{const sp=polaroid(img,photos.length);sp.userData={url,idx:photos.length};photos.push(sp);photoGroup.add(sp);renderThumbs();syncPhotoUI();toast('已挂上第 '+photos.length+' 张回忆 · 点它或用手捏它');if(state.shape!=='tree')setShape('tree');};
     img.src=url;
   });
 }
-function renderThumbs(){$('#thumbs').innerHTML='';photos.forEach(p=>{const i=document.createElement('img');i.src=p.userData.url;i.alt='已上传的照片';$('#thumbs').appendChild(i);});}
+/* photo interaction: hover lifts a polaroid, pick one up to hold it in front of you, page through */
+const pf={idx:-1,hover:-1,lastHover:-1,lastHoverAt:-9,spread:0,dir:1,ot:0};
+const _pfDir=new THREE.Vector3(),_pfFront=new THREE.Vector3(),_pfBase=new THREE.Vector3();
+function photoAt(x,y){
+  if(!photos.length)return -1;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(photos.filter(p=>p.visible&&p.material.opacity>.4));return hit.length?photos.indexOf(hit[0].object):-1;
+}
+function pfHint(){return gesture.on?'捏合 下一张 · 张手左右挥 翻页 · 握拳 放回'
+  :matchMedia('(hover:none)').matches?'点照片 下一张 · 左右滑 翻页 · 点空白 放回':'点照片 下一张 · ← → 翻页 · 点空白 放回';}
+function focusPhoto(i){
+  const n=photos.length;if(!n)return;i=((i%n)+n)%n;pf.idx=i;pf.hover=-1;
+  document.body.classList.add('pf-open');
+  $('#pfNo').textContent='No.'+String(i+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');$('#pfHint').textContent=pfHint();$('#pfBar').hidden=false;
+  if(actx&&actx.state==='running'){const t=actx.currentTime;bell(88,t,.1,1.4);bell(93,t+.08,.08,1.4);}
+}
+function stepPhoto(d,fromTap){
+  if(pf.idx<0)return;if(photos.length<2){if(fromTap)closePhoto();return;}
+  pf.dir=d;focusPhoto(pf.idx+d);
+}
+function closePhoto(silent){
+  if(pf.idx<0)return;pf.idx=-1;document.body.classList.remove('pf-open');$('#pfBar').hidden=true;if(!silent)chime();
+}
+function syncPhotoUI(){$('#gPhotoTip').hidden=!photos.length;if(pf.idx>=photos.length)closePhoto(true);}
+function updatePhotos(t,dt){
+  const n=photos.length;if(!n)return;
+  pf.spread+=((holdBurst?1:0)-pf.spread)*Math.min(1,dt*3);
+  // hover follows the wand: the mouse, or your index finger
+  let hv=-1;if(pf.idx<0&&curShape!=='seed'&&((wand.src==='mouse'&&!gesture.on&&wand.last>0)||t-wand.last<.35))hv=photoAt(wand.sx,wand.sy);
+  if(hv!==pf.hover){if(hv>=0)ding(pick([91,93,96]),.05);pf.hover=hv;}
+  if(hv>=0){pf.lastHover=hv;pf.lastHoverAt=t;}
+  pf.ot+=dt*(hv>=0||pf.idx>=0?0:1);  // the ring pauses while you aim at a photo
+  const show=curShape!=='seed',tree=curShape==='tree';
+  camera.getWorldDirection(_pfDir);const D=7;_pfFront.copy(camera.position).addScaledVector(_pfDir,D);
+  const visH=2*D*Math.tan(camera.fov*Math.PI/360),big=Math.min(visH*.6/1.61,visH*camera.aspect*.78/1.35);
+  photos.forEach((sp,j)=>{
+    const u=sp.userData,focus=j===pf.idx;u.k=u.k||0;u.hs=u.hs||0;
+    u.k+=((focus?1:0)-u.k)*Math.min(1,dt*5);u.hs+=((j===pf.hover?1:0)-u.hs)*Math.min(1,dt*8);
+    if(tree){const a=j/n*Math.PI*2+pf.ot*.12,h=-3.2+((j*0.618)%1)*6.6,r=3.7*(1-(h+4.6)/9.2)+1.6;_pfBase.set(Math.cos(a)*r,h+Math.sin(t*.8+j)*.12,Math.sin(a)*r);}
+    else{const a=j/n*Math.PI*2+pf.ot*.09;_pfBase.set(Math.cos(a)*7,-.4+Math.sin(a*2+t*.5)*.9,Math.sin(a)*7);}
+    if(pf.spread>.001){const m=1+pf.spread*.85;_pfBase.x*=m;_pfBase.z*=m;_pfBase.y+=pf.spread*Math.sin(j*2.3+t)*1.4;}
+    const e=u.k*u.k*(3-2*u.k);
+    sp.position.copy(_pfBase).lerp(_pfFront,e);
+    const sc=(1+u.hs*.32+pf.spread*.15)*(1-e)+big*e;sp.scale.set(1.35*sc,1.61*sc,1);
+    sp.material.rotation=Math.sin(t*.7+j)*.03*(1-e)+e*(1-e)*.9*pf.dir+u.hs*.06*(1-e);
+    const target=!show?0:(pf.idx>=0&&!focus)?.2:(tree?1:.85);
+    sp.material.opacity+=(Math.max(target,show?e:0)-sp.material.opacity)*Math.min(1,dt*4);
+    sp.visible=sp.material.opacity>.01;sp.renderOrder=u.k>.05?10:0;sp.material.depthTest=u.k<.05;
+    if(focus&&u.k>.85&&!u.sparked){u.sparked=true;emit(sp.position,70,2.4,1.1,[hex('#ffe9b0'),hex('#fff6dc'),hex('#ffd27a')]);}
+    if(!focus)u.sparked=false;
+  });
+}
+
+function renderThumbs(){$('#thumbs').innerHTML='';photos.forEach((p,k)=>{const i=document.createElement('img');i.src=p.userData.url;i.alt='已上传的照片 '+(k+1);i.title='拿到眼前看';i.style.cursor='pointer';i.onclick=()=>{closeStudio();focusPhoto(k);};$('#thumbs').appendChild(i);});}
 
 /* ---------------- audio ---------------- */
 let actx=null,master=null,wet=null,musicOn=false,schedTimer=null,nextT=0,noteIdx=0;
@@ -906,21 +966,24 @@ const pointers=new Map();let drag=null,pinchD=0,pressTimer=null;
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===1){drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false};
-    clearTimeout(pressTimer);pressTimer=setTimeout(()=>{if(drag&&!drag.moved){holdBurst=true;applyShape('burst');drag.held=true;}},480);}
+    clearTimeout(pressTimer);if(pf.idx<0)pressTimer=setTimeout(()=>{if(drag&&!drag.moved){holdBurst=true;applyShape('burst');drag.held=true;}},480);}
   else if(pointers.size===2){const [a,b]=[...pointers.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y);clearTimeout(pressTimer);}
 });
 canvas.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!(drag&&drag.moved)&&!gesture.on)wandAt(e.clientX,e.clientY,'mouse');
+  if(e.pointerType==='mouse'&&!drag)canvas.style.cursor=photos.length&&photoAt(e.clientX,e.clientY)>=0?'pointer':'';
   if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.tr=Math.max(9,Math.min(40,cam.tr*pinchD/d));pinchD=d;return;}
   if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
   if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){drag.moved=true;canvas.classList.add('dragging');clearTimeout(pressTimer);}
+  if(pf.idx>=0)return;
   cam.vt=-dx*.005;cam.vp=-dy*.004;cam.theta+=cam.vt;cam.phi=Math.max(.5,Math.min(1.75,cam.phi+cam.vp));
 });
 function endPointer(e){
   pointers.delete(e.pointerId);clearTimeout(pressTimer);canvas.classList.remove('dragging');
   if(drag&&pointers.size===0){
     if(drag.held){holdBurst=false;applyShape(state.shape);}
+    else if(pf.idx>=0&&drag.moved){const dx=e.clientX-drag.sx;if(Math.abs(dx)>40)stepPhoto(dx<0?1:-1);}
     else if(!drag.moved&&performance.now()-drag.t<450)onTap(e.clientX,e.clientY);
     drag=null;
   }
@@ -931,12 +994,11 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();cam.tr=Math.max(9,Math.mi
 function onTap(x,y){
   if(document.body.classList.contains('intro'))return;
   ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
-  const hit=ray.intersectObjects(photos.filter(p=>p.material.opacity>.5));
-  if(hit.length){$('#lbImg').src=hit[0].object.userData.url;$('#lightbox').hidden=false;return;}
+  if(pf.idx>=0){const i=photoAt(x,y);if(i===pf.idx)stepPhoto(1,true);else closePhoto();return;}
+  const pi=photoAt(x,y);if(pi>=0){focusPhoto(pi);return;}
   const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))firework(pt);
 }
-$('#lightbox').addEventListener('click',()=>{$('#lightbox').hidden=true;});
-canvas.addEventListener('dblclick',e=>{if(document.body.classList.contains('intro'))return;const pt=new THREE.Vector3();if(screenToWorld(e.clientX,e.clientY,pt))heartBurst(pt);});
+canvas.addEventListener('dblclick',e=>{if(document.body.classList.contains('intro')||pf.idx>=0)return;const pt=new THREE.Vector3();if(screenToWorld(e.clientX,e.clientY,pt))heartBurst(pt);});
 
 /* ---------------- loop ---------------- */
 const clock=new THREE.Clock();
@@ -999,10 +1061,7 @@ function tick(){
       FL[i]-=dt;FV[i3]*=g;FV[i3+1]=FV[i3+1]*g-2.2*dt;FV[i3+2]*=g;FP[i3]+=FV[i3]*dt;FP[i3+1]+=FV[i3+1]*dt;FP[i3+2]+=FV[i3+2]*dt;
       const k=Math.max(0,Math.min(1,FL[i]/FZ[i]));const fl=k*(.7+.3*Math.sin(t*30+i));FC[i3]=FB[i3]*fl;FC[i3+1]=FB[i3+1]*fl;FC[i3+2]=FB[i3+2]*fl;FS[i]=1.6*Math.max(k,.15);}
     if(any){const a=fw.geometry.attributes;a.position.needsUpdate=a.aColor.needsUpdate=a.aSize.needsUpdate=true;}}
-  // photos
-  const showP=curShape==='tree';const n=photos.length;
-  photos.forEach((sp,j)=>{const a=j/n*Math.PI*2+t*.12,h=-3.2+((j*0.618)%1)*6.6;const tt=(h+4.6)/9.2;const r=3.7*(1-tt)+1.6;
-    sp.position.set(Math.cos(a)*r,h+Math.sin(t*.8+j)*.12,Math.sin(a)*r);sp.material.opacity+=((showP?1:0)-sp.material.opacity)*.06;sp.visible=sp.material.opacity>.01;});
+  updatePhotos(t,dt);
   glowU.uK.value+=(((curShape==='tree')?1:.35)-glowU.uK.value)*.04;
   rayU.uA.value+=(((curShape==='tree'&&t-morphStart>1.8)?1:0)-rayU.uA.value)*.05;rays.quaternion.copy(camera.quaternion);rays.visible=rayU.uA.value>.01;
   if(gesture.on)gestureStep(t);
@@ -1145,7 +1204,7 @@ const drop=$('#drop');
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop',e=>addPhotoFiles(e.dataTransfer.files));
-$('#clearPhotos').addEventListener('click',()=>{photos.forEach(p=>{photoGroup.remove(p);p.material.map.dispose();p.material.dispose();URL.revokeObjectURL(p.userData.url);});photos.length=0;renderThumbs();toast('照片已清空');});
+$('#clearPhotos').addEventListener('click',()=>{photos.forEach(p=>{photoGroup.remove(p);p.material.map.dispose();p.material.dispose();URL.revokeObjectURL(p.userData.url);});photos.length=0;closePhoto(true);renderThumbs();syncPhotoUI();toast('照片已清空');});
 
 $('#shareBtn').addEventListener('click',async()=>{
   const h=packState();
@@ -1159,17 +1218,18 @@ $('#shareBtn').addEventListener('click',async()=>{
 addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select'))return;
   if(document.body.classList.contains('intro')){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)giftPress();}return;}
+  if(pf.idx>=0){if(e.key==='ArrowRight'){stepPhoto(1);return;}if(e.key==='ArrowLeft'){stepPhoto(-1);return;}if(e.key==='Escape'){closePhoto();return;}}
   const n=parseInt(e.key,10);if(n>=1&&n<=5){lastAuto=clock.elapsedTime;setShape(SHAPES[n-1]);}
   else if(e.key===' '&&!e.repeat){e.preventDefault();holdBurst=true;applyShape('burst');}
   else if(e.key==='m'||e.key==='M')$('#musicBtn').click();
   else if(e.key==='c'||e.key==='C')$('#studioBtn').click();
   else if(e.key==='h'||e.key==='H')document.body.classList.toggle('immersive');
-  else if(e.key==='Escape'){document.body.classList.remove('immersive');closeStudio();$('#lightbox').hidden=true;}
+  else if(e.key==='Escape'){document.body.classList.remove('immersive');closeStudio();}
 });
 addEventListener('keyup',e=>{if((e.key===' '||e.key==='Enter')&&gift.hold){giftRelease();return;}if(e.key===' '&&holdBurst){holdBurst=false;applyShape(state.shape);}});
 
 /* ---------------- hand gestures (MediaPipe, loaded on demand) ---------------- */
-const gesture={on:false,lm:null,video:null,stream:null,lastVT:-1,cur:'none',cand:'none',candN:0,cool:0,heartCool:0,hist:[],wx:null,wy:null,lastSeen:0,palmX:null,loading:false};
+const gesture={on:false,lm:null,video:null,stream:null,lastVT:-1,cur:'none',cand:'none',candN:0,cool:0,heartCool:0,hist:[],swX:null,swT:0,wx:null,wy:null,lastSeen:0,palmX:null,loading:false};
 const G_NAMES={heart:'比心 ♥',point:'魔法棒',pinch:'烟花！',open:'绽放',fist:'聚拢',victory:'换形态',none:'…'};
 async function startGesture(){
   if(gesture.loading)return;
@@ -1183,7 +1243,7 @@ async function startGesture(){
       const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
       gesture.lm=await makeRecognizer(mp,fs);
     }
-    gesture.on=true;$('#gHud').hidden=false;$('#gestureBtn').setAttribute('aria-pressed','true');$('#tip').classList.add('fade');
+    gesture.on=true;$('#gHud').hidden=false;syncPhotoUI();$('#gestureBtn').setAttribute('aria-pressed','true');$('#tip').classList.add('fade');
     toast('举起手：食指画星屑，捏合放烟花，比心变爱心');
   }catch(e){
     stopGesture();
@@ -1198,7 +1258,7 @@ async function startGesture(){
 }
 function stopGesture(){
   gesture.on=false;if(gesture.stream)gesture.stream.getTracks().forEach(t=>t.stop());gesture.stream=null;
-  $('#gHud').hidden=true;$('#gestureBtn').classList.remove('on');$('#gestureBtn').setAttribute('aria-pressed','false');
+  $('#gHud').hidden=true;calibStop(false);syncPhotoUI();$('#gestureBtn').classList.remove('on');$('#gestureBtn').setAttribute('aria-pressed','false');
   if(holdBurst){holdBurst=false;applyShape(state.shape);}
 }
 $('#gestureBtn').addEventListener('click',()=>gesture.on?stopGesture():startGesture());
@@ -1222,29 +1282,60 @@ function jointAng(a,b,c){ // how far the chain a→b→c bends away from straigh
 }
 function fingerBend(L,f){const m=[5,9,13,17][f];return jointAng(L[0],L[m],L[m+1])*.6+jointAng(L[m],L[m+1],L[m+2])+jointAng(L[m+1],L[m+2],L[m+3]);}
 const MODEL_MAP={Closed_Fist:'fist',Open_Palm:'open',Victory:'victory',Pointing_Up:'point'};
-function classify(h,wl,top){
-  // world landmarks are in metres around the hand centre, so thresholds hold at any distance from the camera
-  const L=wl||h, k=wl?1:(.09/(d3(h[0],h[9])||.1));
-  const D=(a,b)=>d3(L[a],L[b])*k;
-  const B=[0,1,2,3].map(f=>fingerBend(L,f));
-  const ext=B.map(b=>b<55), curl=B.map(b=>b>100);
-  const dTip=D(4,8), dJoint=Math.min(D(4,7),D(4,6));
-  // finger heart: thumb tip pressed on the index's middle joints, the other three fingers folded
-  if(curl[1]&&curl[2]&&curl[3]&&!ext[0]&&dJoint<.026&&dJoint<dTip*.8)return {g:'heart',c:Math.min(1,1.25-dJoint/.026*.5)};
-  // pinch: thumb tip meets index tip
-  if(dTip<.024&&dTip<=dJoint)return {g:'pinch',c:Math.min(1,1.3-dTip/.024*.5)};
-  const m=top&&MODEL_MAP[top.categoryName];
-  if(m&&top.score>.55){
-    if(m!=='fist'||dTip>.03)return {g:m,c:top.score};
-  }
-  // geometry fallback (model unsure, or pointing sideways/down)
-  if(ext[0]&&curl[1]&&curl[2])return {g:'point',c:.7};
-  if(ext[0]&&ext[1]&&curl[2]&&curl[3])return {g:'victory',c:.7};
-  if(ext.every(Boolean)&&dTip>.05)return {g:'open',c:.7};
-  if(curl.every(Boolean))return {g:'fist',c:.7};
-  return {g:'none',c:0};
+// where along the index finger (0 = knuckle, 1 = tip) the thumb tip sits, and how far from it
+function thumbOnIndex(L){
+  const p=L[4],ch=[5,6,7,8],seg=[];let tot=0,best=1e9,bs=0,acc=0;
+  for(let i=0;i<3;i++){const l=d3(L[ch[i]],L[ch[i+1]]);seg.push(l);tot+=l;}
+  for(let i=0;i<3;i++){const a=L[ch[i]],b=L[ch[i+1]],vx=b.x-a.x,vy=b.y-a.y,vz=b.z-a.z;
+    const u=Math.max(0,Math.min(1,((p.x-a.x)*vx+(p.y-a.y)*vy+(p.z-a.z)*vz)/((vx*vx+vy*vy+vz*vz)||1)));
+    const dd=Math.hypot(p.x-a.x-vx*u,p.y-a.y-vy*u,p.z-a.z-vz*u);
+    if(dd<best){best=dd;bs=(acc+u*seg[i])/(tot||1);}acc+=seg[i];}
+  return {s:bs,d:best};
 }
-const G_VOTES={pinch:3,heart:4,point:3,none:5};   // frames out of the last 6 needed to switch
+// scale-free hand shape: every length is in units of the palm (wrist → middle knuckle)
+function handFeatures(L){
+  const P=d3(L[0],L[9])||1,B=[0,1,2,3].map(f=>fingerBend(L,f));   // B[0]=index … B[3]=pinky
+  const tb=jointAng(L[1],L[2],L[3])+jointAng(L[2],L[3],L[4]),{s,d}=thumbOnIndex(L);
+  return {B,tb,s,d:d/P,tips:d3(L[4],L[8])/P,reach:d3(L[8],L[0])/P};
+}
+const featVec=F=>[F.B[0]/180,F.B[1]/180,F.B[2]/180,F.B[3]/180,Math.min(F.tb,150)/120,F.s,Math.min(F.d,1),Math.min(F.tips,1.5),F.reach/2];
+function calNear(F,g){ // distance to the user's own recorded samples of g, in units of that gesture's spread (<1 = match)
+  const S=calib.data&&calib.data[g];if(!S)return 9;const v=featVec(F);let m=9;
+  for(const w of S){let q=0;for(let i=0;i<v.length;i++)q+=(v[i]-w[i])**2;m=Math.min(m,Math.sqrt(q));}
+  return m/calib.data.tau[g];
+}
+function calModel(F){
+  if(!calib.data)return null;let best=null,br=1;
+  for(const g of ['pinch','fist','heart']){const r=calNear(F,g);if(r<br){br=r;best=g;}}
+  return best?{g:best,c:Math.min(1,1.15-br*.5),F}:null;
+}
+function classify(h,wl,top,cal){
+  const L=wl||h,F=handFeatures(L),B=F.B;
+  const ext=B.map(b=>b<55),curl=B.map(b=>b>95);
+  const m=top&&MODEL_MAP[top.categoryName],ms=top?top.score:0;
+  if(cal){const r=cal(F);if(r)return r;}
+  const r=ruleClassify(F,B,ext,curl,m,ms);
+  // a gesture the user calibrated only fires when it also looks like *their* version of it
+  if(cal&&calib.data&&calib.data[r.g]&&calNear(F,r.g)>3)return {g:'none',c:0,F};
+  return r;
+}
+function ruleClassify(F,B,ext,curl,m,ms){
+  // pinch: thumb tip meets the index tip, index not tucked into the palm
+  if(F.tips<.32&&F.s>.75&&F.reach>.95)return {g:'pinch',c:Math.min(1,1.25-F.tips/.32*.5),F};
+  // fist: index wrapped right down to the palm (tip close to the wrist), middle + ring folded
+  const fisty=curl[0]&&curl[1]&&curl[2]&&(F.reach<.95||B[0]>185);
+  // finger heart: index only half bent, thumb lying fairly straight across its middle, middle + ring folded
+  if(!fisty&&curl[1]&&curl[2]&&B[0]>30&&B[0]<185&&F.reach>.9&&F.s>.2&&F.s<.8&&F.d<.34&&F.tb<75&&F.tips>.2)
+    return {g:'heart',c:Math.min(1,1.2-F.d/.34*.4),F};
+  if(fisty)return {g:'fist',c:Math.max(.75,m==='fist'?ms:0),F};
+  if(m&&ms>.55&&m!=='fist')return {g:m,c:ms,F};
+  if(m==='fist'&&ms>.7&&curl[1]&&curl[2])return {g:'fist',c:ms,F};
+  if(ext[0]&&curl[1]&&curl[2])return {g:'point',c:.7,F};
+  if(ext[0]&&ext[1]&&curl[2]&&curl[3])return {g:'victory',c:.7,F};
+  if(ext.every(Boolean)&&F.tips>.5)return {g:'open',c:.7,F};
+  return {g:'none',c:0,F};
+}
+const G_VOTES={pinch:3,heart:3,fist:3,point:3,none:5};   // frames out of the last 6 needed to switch
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function drawHand(h){
   const c=$('#gCanvas'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!h)return;
@@ -1253,6 +1344,49 @@ function drawHand(h){
   BONES.forEach(([a,b])=>{x.moveTo(h[a].x*c.width,h[a].y*c.height);x.lineTo(h[b].x*c.width,h[b].y*c.height);});x.stroke();
   x.fillStyle='#fff';h.forEach((p,i)=>{x.beginPath();x.arc(p.x*c.width,p.y*c.height,i%4===0&&i?4:2.2,0,7);x.fill();});
 }
+/* personal calibration: record ~1s of each tricky gesture, then match against the user's own hand */
+const CAL_STEPS=[['pinch','捏合','拇指尖碰食指尖'],['fist','握拳','四指握紧'],['heart','比心','拇指压在食指中间']],CAL_N=30;
+const calib={on:false,step:0,phase:'prep',t0:0,buf:[],rec:{},data:null};
+try{const j=JSON.parse(localStorage.getItem('noel-gcal-v1')||'null');if(j&&j.tau&&j.pinch&&j.fist&&j.heart)calib.data=j;}catch(e){}
+function ding(m,vel=.1){if(actx&&actx.state==='running')bell(m,actx.currentTime,vel,1.2);}
+function calibStart(){
+  if(!gesture.on||!gesture.lm)return;
+  Object.assign(calib,{on:true,step:0,phase:'prep',t0:clock.elapsedTime,buf:[],rec:{}});
+  $('#gCalBar').hidden=false;$('#gCalBar i').style.width='0';$('#gCal').textContent='取消';
+  $('#gLabel').textContent='做 '+CAL_STEPS[0][1];$('#gConf').textContent=CAL_STEPS[0][2];
+}
+function calibStop(done){
+  calib.on=false;$('#gCalBar').hidden=true;
+  $('#gCal').textContent=calib.data?'重新教它认手 ›':'教它认你的手 ›';
+  gesture.hist.length=0;gesture.cur='none';
+  if(!done&&gesture.on){$('#gLabel').textContent='举起你的手';$('#gConf').textContent='';}
+}
+function calibStep(t,L){
+  const [g,name,how]=CAL_STEPS[calib.step];
+  if(calib.phase==='prep'){
+    const left=1.8-(t-calib.t0);
+    $('#gLabel').textContent='做 '+name;$('#gConf').textContent=how+' · '+Math.max(1,Math.ceil(left));
+    if(left<=0){calib.phase='rec';calib.buf=[];ding(84);}
+    return;
+  }
+  calib.buf.push(featVec(handFeatures(L)));
+  $('#gCalBar i').style.width=(calib.buf.length/CAL_N*100)+'%';$('#gConf').textContent='记录中 · 保持住';
+  if(calib.buf.length<CAL_N)return;
+  calib.rec[g]=calib.buf;calib.step++;ding(88);
+  if(calib.step<CAL_STEPS.length){calib.phase='prep';calib.t0=t;$('#gCalBar i').style.width='0';return;}
+  // spread of each gesture = how far its samples sit from each other; the match radius scales with it
+  const tau={};
+  for(const k in calib.rec){const S=calib.rec[k],nn=S.map((v,i)=>{let m=9;S.forEach((w,j)=>{if(i===j)return;let q=0;for(let x=0;x<v.length;x++)q+=(v[x]-w[x])**2;m=Math.min(m,Math.sqrt(q));});return m;}).sort((a,b)=>a-b);
+    tau[k]=Math.max(.2,nn[nn.length>>1]*4,nn[Math.floor(nn.length*.9)]*1.6);}
+  calib.data={...calib.rec,tau};
+  try{localStorage.setItem('noel-gcal-v1',JSON.stringify(calib.data));}catch(e){}
+  calibStop(true);$('#gLabel').textContent='记住你的手了';$('#gConf').textContent='✦';
+  if(actx&&actx.state==='running'){const t0=actx.currentTime;[79,84,88,91].forEach((m,k)=>bell(m,t0+k*.08,.12,1.4));}
+  toast('记住你的手了：捏合、握拳、比心都会按你的习惯来认');
+}
+$('#gCal').addEventListener('click',()=>calib.on?calibStop(false):calibStart());
+$('#gCal').textContent=calib.data?'重新教它认手 ›':'教它认你的手 ›';
+
 function setGLabel(g){$('#gLabel').textContent=G_NAMES[g]||'…';document.querySelectorAll('.g-legend span').forEach(s=>s.classList.toggle('hit',s.dataset.g===g));}
 function gestureStep(t){
   const v=gesture.video;if(!gesture.lm||!v||v.readyState<2||v.currentTime===gesture.lastVT)return;
@@ -1262,20 +1396,31 @@ function gestureStep(t){
   const wl=res&&res.worldLandmarks&&res.worldLandmarks[0],top=res&&res.gestures&&res.gestures[0]&&res.gestures[0][0];
   if(!h){gesture.hist.length=0;$('#gConf').textContent='';if(t-gesture.lastSeen>1.5&&holdBurst){holdBurst=false;applyShape(state.shape);}if(gesture.cur!=='none'){gesture.cur='none';setGLabel('none');$('#gLabel').textContent='举起你的手';}gesture.palmX=null;return;}
   gesture.lastSeen=t;
-  const r=classify(h,wl,top),hist=gesture.hist;hist.push(r.g);if(hist.length>6)hist.shift();
+  if(calib.on){calibStep(t,wl||h);return;}
+  const r=classify(h,wl,top,calModel),hist=gesture.hist;hist.push(r.g);if(hist.length>6)hist.shift();
   const votes=hist.filter(x=>x===r.g).length,g=r.g;
   $('#gConf').textContent=g==='none'?'…':(G_NAMES[g]||g).replace(/[！♥ ]/g,'')+' · '+Math.round(r.c*100)+'%';
   const toScreen=p=>[(1-p.x)*innerWidth,p.y*innerHeight];
   if(votes>=(G_VOTES[g]||4)&&g!==gesture.cur){
     gesture.cur=g;setGLabel(g);
-    if(g==='pinch'&&t>gesture.cool){gesture.cool=t+.45;const [x,y]=toScreen({x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2});const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))firework(pt);}
+    if(g==='pinch'&&t>gesture.cool){gesture.cool=t+.45;const [x,y]=toScreen({x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2});
+      if(pf.idx>=0)stepPhoto(1,true);
+      else{let pi=photoAt(x,y);if(pi<0&&t-pf.lastHoverAt<.8)pi=pf.lastHover;
+        if(pi>=0)focusPhoto(pi);else{const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))firework(pt);}}}
     if(g==='heart'&&t>gesture.heartCool){gesture.heartCool=t+1.2;const [x,y]=toScreen(h[7]);const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))heartBurst(pt);if(holdBurst)holdBurst=false;if(state.shape!=='heart'){lastAuto=t;setShape('heart');}}
-    if(g==='open'&&!holdBurst){holdBurst=true;applyShape('burst');chime();}
+    if(g==='fist'&&pf.idx>=0)closePhoto();
+    else if(g==='open'&&pf.idx>=0){}
+    else if(g==='open'&&!holdBurst){holdBurst=true;applyShape('burst');chime();}
     if(g==='fist'&&holdBurst){holdBurst=false;applyShape(state.shape);chime();}
     if(g==='victory'&&t>gesture.cool){gesture.cool=t+1.4;if(holdBurst)holdBurst=false;lastAuto=t;setShape(SHAPES[(SHAPES.indexOf(state.shape)+1)%SHAPES.length]);}
   }
   if(gesture.cur==='point'){const [x,y]=toScreen(h[8]);if(gesture.wx==null){gesture.wx=x;gesture.wy=y;}gesture.wx+=(x-gesture.wx)*.5;gesture.wy+=(y-gesture.wy)*.5;wandAt(gesture.wx,gesture.wy,'hand');}else gesture.wx=null;
-  if(gesture.cur==='open'){const px=1-h[9].x;if(gesture.palmX!==null)cam.vt+=(px-gesture.palmX)*-2.2;gesture.palmX=px;}else gesture.palmX=null;
+  if(gesture.cur==='open'){const px=1-h[9].x;
+    if(pf.idx>=0){ // wave to turn pages
+      if(gesture.swX==null||t-gesture.swT>.5){gesture.swX=px;gesture.swT=t;}
+      else if(Math.abs(px-gesture.swX)>.16&&t>gesture.cool){stepPhoto(px<gesture.swX?1:-1);gesture.cool=t+.6;gesture.swX=null;}
+    }else if(gesture.palmX!==null)cam.vt+=(px-gesture.palmX)*-2.2;
+    gesture.palmX=px;}else{gesture.palmX=null;gesture.swX=null;}
 }
 
 /* ---------------- boot ---------------- */
