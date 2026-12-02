@@ -40,7 +40,7 @@ body.live #actions{animation-delay:.15s}body.live #dock{animation-delay:.35s}bod
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* soft floor shade so the shape dock reads over the gift piles */
-#floorShade{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:4;pointer-events:none;background:linear-gradient(to top,rgba(4,6,12,.72),rgba(4,6,12,0));opacity:0;transition:opacity 1.2s;}
+#floorShade{position:fixed;left:0;right:0;bottom:0;height:110px;z-index:4;pointer-events:none;background:linear-gradient(to top,rgba(4,6,12,.72),rgba(4,6,12,0));opacity:0;transition:opacity 1.2s;}
 body.live #floorShade{opacity:1;}
 /* ── greeting, under the masthead ── */
 #card{top:calc(env(safe-area-inset-top,0px) + 92px);left:max(24px,env(safe-area-inset-left,0px));width:min(600px,46vw);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none;}
@@ -371,9 +371,9 @@ input[type=range]{width:100%;accent-color:var(--gold);}
     </fieldset>
     <fieldset>
       <legend>礼物盒与彩球</legend>
-      <label class="f"><span class="row">礼物盒数量<output id="oGifts"></output></span><input type="range" id="fGifts" min="0" max="300" step="10"></label>
-      <label class="f"><span class="row">彩球数量<output id="oBalls"></output></span><input type="range" id="fBalls" min="0" max="300" step="10"></label>
-      <div class="cpicks"><label class="cpick"><input type="color" id="fGc"><span>礼盒主色</span></label><label class="cpick"><input type="color" id="fRc"><span>礼盒点缀</span></label><label class="cpick"><input type="color" id="fBc"><span>彩球主色</span></label></div>
+      <label class="f"><span class="row">礼物盒数量<output id="oGifts"></output></span><input type="range" id="fGifts" min="0" max="24" step="1"></label>
+      <label class="f"><span class="row">彩球数量<output id="oBalls"></output></span><input type="range" id="fBalls" min="0" max="160" step="10"></label>
+      <div class="cpicks"><label class="cpick"><input type="color" id="fGc"><span>礼盒主色</span></label><label class="cpick"><input type="color" id="fRc"><span>丝带颜色</span></label><label class="cpick"><input type="color" id="fBc"><span>彩球主色</span></label></div>
     </fieldset>
     <fieldset>
       <legend>音乐盒</legend>
@@ -433,7 +433,7 @@ const DEFAULTS = {
   to:'亲爱的你', from:'一位想念你的人',
   msg:'愿今年冬天的每一片雪花，都替我向你问好。\n圣诞快乐，新的一年也要闪闪发光。',
   word:'MERRY XMAS', palette:0, shape:'tree', auto:false, snow:1400, density:24000, rot:0.6, track:'jingle',
-  gifts:140, balls:160, gc:'#b3233a', rc:'#2f7a52', bc:'#f2c14e'
+  gifts:10, balls:70, gc:'#ff5d78', rc:'#ffd27a', bc:'#ff9ec7'
 };
 let state = {...DEFAULTS};
 let received = false;
@@ -462,7 +462,8 @@ function sanitize(s){
   r.snow=Math.max(0,Math.min(4000,r.snow));
   r.rot=Math.max(0,Math.min(2,r.rot));
   if(!['jingle','silent','off'].includes(r.track)) r.track='jingle';
-  r.gifts=Math.max(0,Math.min(300,r.gifts|0));r.balls=Math.max(0,Math.min(300,r.balls|0));
+  if(r.gifts>24||(r.gc==='#b3233a'&&r.rc==='#2f7a52')){r.gifts=DEFAULTS.gifts;r.balls=DEFAULTS.balls;r.gc=DEFAULTS.gc;r.rc=DEFAULTS.rc;r.bc=DEFAULTS.bc;}
+  r.gifts=Math.max(0,Math.min(24,r.gifts|0));r.balls=Math.max(0,Math.min(160,r.balls|0));
   for(const k of ['gc','rc','bc'])if(!/^#[0-9a-f]{6}$/i.test(r[k]))r[k]=DEFAULTS[k];
   return r;
 }
@@ -487,7 +488,7 @@ function inStar(x,y,R,r){ // point inside 5-point star polygon
 /* ---------------- three setup ---------------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 const canvas=$('#scene');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:devicePixelRatio<1.5,alpha:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 const scene=new THREE.Scene();
@@ -558,114 +559,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShaderMater
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 vUv;uniform vec3 uC;uniform float uK;void main(){float d=length(vUv-.5)*2.;float a=pow(max(0.,1.-d),3.)*.42*uK;gl_FragColor=vec4(uC*a,1.);}`
 }));
-ground.rotation.x=-Math.PI/2; ground.position.y=-5.47; scene.add(ground);
-/* ---------------- solid decor: snowy ground, far hills, moon, tree body, ornaments, gift boxes ---------------- */
-scene.fog=new THREE.Fog(0x05070d,30,92);
-scene.add(new THREE.HemisphereLight(0xa8bce0,0x0b0d14,.5));
-const keyLight=new THREE.DirectionalLight(0xc9d8ff,.45);keyLight.position.set(-8,14,10);scene.add(keyLight);
-const camLight=new THREE.PointLight(0xfff0d8,.85,60,1.3);camera.add(camLight);scene.add(camera);
-const glowLight=new THREE.PointLight(0xffc477,1.4,16,1.6);glowLight.position.set(0,-3.6,0);scene.add(glowLight);
-const groundMesh=new THREE.Mesh(new THREE.CircleGeometry(90,72),new THREE.MeshLambertMaterial({color:0x1b2338}));
-groundMesh.rotation.x=-Math.PI/2;groundMesh.position.y=-5.52;scene.add(groundMesh);
-// far hills + a ring of pine silhouettes, fogged into the sky
-{const hillMat=new THREE.MeshLambertMaterial({color:0x111827,flatShading:true}),capMat=new THREE.MeshLambertMaterial({color:0x56627c,flatShading:true});
-  const pineMat=new THREE.MeshLambertMaterial({color:0x0d1a1c,flatShading:true});const rr=mulberry(11);
-  for(let i=0;i<16;i++){const a=i/16*Math.PI*2+rr()*.3,r=66+rr()*14,h=9+rr()*12,w=h*(.9+rr()*.5);
-    const g=new THREE.ConeGeometry(w,h,5+(rr()*3|0),1);const m=new THREE.Mesh(g,hillMat);m.position.set(Math.cos(a)*r,-5.5+h/2-1,Math.sin(a)*r);m.rotation.y=rr()*3;scene.add(m);
-    const ch=h*.28,cap=new THREE.Mesh(new THREE.ConeGeometry(w*.28+.2,ch,g.parameters.radialSegments,1),capMat);cap.position.set(m.position.x,-5.5+h-1-ch/2+.05,m.position.z);cap.rotation.y=m.rotation.y;scene.add(cap);}
-  const pg=new THREE.ConeGeometry(1,1,7,1);
-  for(let i=0;i<70;i++){const a=rr()*Math.PI*2,r=20+rr()*24,s=1.2+rr()*2.2;
-    for(let k=0;k<3;k++){const m=new THREE.Mesh(pg,pineMat);m.scale.set(s*(1-k*.25)*.55,s*.8,s*(1-k*.25)*.55);m.position.set(Math.cos(a)*r,-5.5+s*.4+k*s*.42,Math.sin(a)*r);scene.add(m);}}
-}
-// moon
-{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  let g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,250,235,.35)');g.addColorStop(.3,'rgba(220,230,255,.12)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
-  x.fillStyle='#fdf6e3';x.beginPath();x.arc(64,64,16,0,Math.PI*2);x.fill();x.globalCompositeOperation='destination-out';x.beginPath();x.arc(72,58,14,0,Math.PI*2);x.fill();
-  const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,fog:false}));moon.scale.set(16,16,1);moon.position.set(48,34,-62);scene.add(moon);}
-
+ground.rotation.x=-Math.PI/2; ground.position.y=-5.5; scene.add(ground);
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const TREE={H:9.2,base:-4.6,R:3.7,tiers:7};
-const treeRad=t=>TREE.R*(1-t)*(.6+.4*(1-((t*TREE.tiers)%1)))+.05;
-const treeDecor=new THREE.Group(),giftDecor=new THREE.Group();scene.add(treeDecor,giftDecor);
-treeDecor.visible=giftDecor.visible=false;let decorK=0;
-// tree body: stacked tiers with a ragged hem, so the glowing needles sit on something solid
-const bodyMat=new THREE.MeshStandardMaterial({color:0x0f3a28,roughness:.95,metalness:0,flatShading:true});const TIERS=[];
-const bodyRad=y=>{let r=0;for(const q of TIERS){const u=(y-q.yb)/q.h;if(u>=0&&u<=1)r=Math.max(r,q.rb*(1-u));}return r;};
-{const {H,base,R,tiers}=TREE;
-  for(let k=0;k<tiers;k++){const t0=k/tiers,t1=(k+1)/tiers,rb=R*(1-t0)*.9+.04,yb=base+t0*H-.35,yt=base+t1*H+.25;
-    const top=k===tiers-1?base+H+.1:yt,h=(top-yb)/(1-(k===tiers-1?0:(R*(1-t1)*.6*.9)/rb));
-    const g=new THREE.ConeGeometry(rb,h,40,3,true);const p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<-h/2+.01){const a=Math.atan2(p.getZ(i),p.getX(i));const j=1+.07*Math.sin(a*11+k)+.04*Math.sin(a*23);p.setX(i,p.getX(i)*j);p.setZ(i,p.getZ(i)*j);p.setY(i,y-.22*Math.abs(Math.sin(a*11+k*1.7)));}}
-    g.computeVertexNormals();const m=new THREE.Mesh(g,bodyMat);m.position.y=yb+h/2;treeDecor.add(m);TIERS.push({yb,h,rb});}
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.32,.48,1.3,14),new THREE.MeshStandardMaterial({color:0x3a2416,roughness:1}));trunk.position.y=-5.5+.65;treeDecor.add(trunk);
-  // solid golden topper star
-  const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.29:.7;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r);}sh.closePath();
-  const sg=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelThickness:.08,bevelSize:.05,bevelSegments:2});sg.center();
-  const star=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:0xffd56a,emissive:0xffb43a,emissiveIntensity:.85,metalness:.6,roughness:.3}));star.position.y=5.15;star.name='topper';treeDecor.add(star);}
-let ballMesh=null,giftMeshes=[];
-const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
-function buildDecor(){
-  if(ballMesh){treeDecor.remove(ballMesh);ballMesh.geometry.dispose();ballMesh.material.dispose();ballMesh=null;}
-  giftMeshes.forEach(m=>{giftDecor.remove(m);m.geometry.dispose();m.material.dispose();});giftMeshes=[];
-  const {H,base}=TREE;
-  // ornaments: main colour + gold + silver, glossy
-  const nb=state.balls|0;
-  if(nb){const rr=mulberry(5);const cols=[state.bc,state.bc,'#ffd36b','#e9eef6',state.gc];
-    ballMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({metalness:.45,roughness:.2}),nb);
-    for(let i=0;i<nb;i++){const t=Math.pow(rr(),.8)*.86,a=rr()*Math.PI*2,s=(.12+rr()*.11)*(1.15-t*.5),y=base+t*H-.3-rr()*.2,rad=bodyRad(y)+s*.55;
-      _v.set(Math.cos(a)*rad,y,Math.sin(a)*rad);_s.set(s,s,s);_m4.compose(_v,_q.identity(),_s);ballMesh.setMatrixAt(i,_m4);
-      ballMesh.setColorAt(i,_c.set(cols[(rr()*cols.length)|0]));}
-    treeDecor.add(ballMesh);}
-  // gift boxes: piled round the trunk (stacking where they bump), a few strays further out
-  const ng=state.gifts|0;if(!ng)return;
-  const rr=mulberry(9),G=[];
-  for(let i=0;i<ng&&G.length<ng;i++){
-    let placed=null;
-    for(let tries=0;tries<10&&!placed;tries++){
-      const far=rr()<.22,r=far?4.8+rr()*4.5:1.05+Math.pow(rr(),1.25)*3.9,a=rr()*Math.PI*2;
-      const w=.38+rr()*.5,d=.38+rr()*.5,h=.3+rr()*.45,x=Math.cos(a)*r,z=Math.sin(a)*r,rad=Math.max(w,d)*.55;
-      let under=null,blocked=false;
-      for(const o of G){const dd=Math.hypot(o.x-x,o.z-z);if(dd<rad+o.rad*.95){if(!under&&o.layer<2&&o.w>w*.9&&o.d>d*.9&&dd<o.rad*.6)under=o;else{blocked=true;break;}}}
-      if(blocked)continue;
-      placed=under?{x:under.x+(x-under.x)*.3,z:under.z+(z-under.z)*.3,y:under.y+under.h,w,d,h,rad,layer:under.layer+1}:{x,z,y:-5.5,w,d,h,rad,layer:0};
-      placed.rot=rr()*Math.PI;placed.v=rr();
-      if(under)under.covered=true;
-    }
-    if(placed)G.push(placed);
-  }
-  const n=G.length,box=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:.6,metalness:.05}),n);
-  const rib=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:.3,metalness:.35}),n*2);
-  const bow=new THREE.InstancedMesh(new THREE.TorusGeometry(1,.32,8,18),new THREE.MeshStandardMaterial({roughness:.3,metalness:.35}),n*2);
-  G.forEach((g,i)=>{
-    // red box / green ribbon, green box / red ribbon, white box / red ribbon
-    const kind=g.v<.5?0:g.v<.82?1:2,bc=kind===0?state.gc:kind===1?state.rc:'#eef0f2',rc=kind===0?state.rc:state.gc;
-    _q.setFromEuler(_e.set(0,g.rot,0));
-    _v.set(g.x,g.y+g.h/2,g.z);_s.set(g.w,g.h,g.d);_m4.compose(_v,_q,_s);box.setMatrixAt(i,_m4);box.setColorAt(i,_c.set(bc));
-    const rw=Math.min(g.w,g.d)*.17;
-    _s.set(g.w*1.02,g.h*1.02,rw);_m4.compose(_v,_q,_s);rib.setMatrixAt(i*2,_m4);rib.setColorAt(i*2,_c.set(rc));
-    _s.set(rw,g.h*1.02,g.d*1.02);_m4.compose(_v,_q,_s);rib.setMatrixAt(i*2+1,_m4);rib.setColorAt(i*2+1,_c.set(rc));
-    for(let k=0;k<2;k++){const yaw=g.rot+k*Math.PI+Math.PI/4;
-      _q.setFromEuler(_e.set(.9,yaw,0,'YXZ'));_v.set(g.x+Math.sin(yaw)*rw*.9,g.y+g.h+rw*.55,g.z+Math.cos(yaw)*rw*.9);
-      _s.set(rw*1.1,rw*1.1,rw*1.1);_m4.compose(_v,_q,_s);bow.setMatrixAt(i*2+k,_m4);bow.setColorAt(i*2+k,_c.set(rc));}
-  });
-  giftMeshes=[box,rib,bow];giftDecor.add(box,rib,bow);
-}
-function decorPalette(p){
-  bodyMat.color.set(p.fol[1]).multiplyScalar(.3);bodyMat.emissive.set(p.fol[1]).multiplyScalar(.035);
-  scene.fog.color.set(p.sky[1]).lerp(new THREE.Color(p.sky[0]),.5);
-  glowLight.color.set(p.gar);
-}
-function updateDecor(t,dt){
-  const want=curShape==='tree'?1:0;decorK+=(want-decorK)*Math.min(1,dt*(want?1.3:3));
-  const e=decorK*decorK*(3-2*decorK),vis=decorK>.01;
-  treeDecor.visible=giftDecor.visible=vis;if(!vis)return;
-  treeDecor.scale.setScalar(Math.max(.001,e));treeDecor.position.y=-5.5*(1-e);
-  giftDecor.scale.set(1,Math.max(.001,e),1);giftDecor.position.y=-5.5*(1-e);
-  const st=treeDecor.getObjectByName('topper');if(st)st.rotation.y=Math.sin(t*.6)*.5;
-  glowLight.intensity=1.4*e*(.85+.15*Math.sin(t*2.3));
-}
-
-
 /* light rays behind the topper star */
 const rayU={uTime:uniforms.uTime,uC:{value:new THREE.Color()},uA:{value:0}};
 const rays=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.ShaderMaterial({
@@ -710,36 +605,75 @@ function buildShape(name,n,pal){
   if(name==='tree'){
     const H=9.2,base=-4.6,R=3.7,tiers=7;
     const radAt=t=>R*(1-t)*(.6+.4*(1-((t*tiers)%1)))+.05;
-    const baubles=[];for(let b=0;b<64;b++){const t=Math.pow(Math.random(),.8)*.86;const rr=radAt(t)*.93;const a=rand(0,Math.PI*2);baubles.push([Math.cos(a)*rr,base+t*H-.25,Math.sin(a)*rr,orn[b%3],rand(.13,.24)]);}
-    const gifts=[];for(let g=0;g<6;g++){const a=g/6*Math.PI*2+rand(-.3,.3),rr=rand(2.3,4);gifts.push({x:Math.cos(a)*rr,z:Math.sin(a)*rr,w:rand(.75,1.25),h:rand(.55,1),d:rand(.75,1.2),rot:rand(0,Math.PI),c:orn[g%3]});}
+    const rnd=mulberry(7+(state.gifts|0)*131+(state.balls|0)*17);   // stable layout for the same settings
+    const gcol=hex(state.gc),rcol=hex(state.rc),bcol=hex(state.bc),white=[1,.97,.92],ice=[.78,.92,1];
+    // glass baubles: the user's colour, gold, and the palette's own
+    const baubles=[];for(let b=0,nb=state.balls|0;b<nb;b++){const t=Math.pow(rnd(),.8)*.86,rr=radAt(t)*.94,a=rnd()*Math.PI*2;
+      baubles.push([Math.cos(a)*rr,base+t*H-.25,Math.sin(a)*rr,b%3===0?gar:b%5===1?orn[(b>>1)%3]:bcol,.12+rnd()*.12]);}
+    // little snowflake ornaments hanging on the boughs
+    const flakes=[];for(let k=0;k<9;k++){const t=.1+rnd()*.68,a=rnd()*Math.PI*2,rr=radAt(t)+.06;flakes.push({x:Math.cos(a)*rr,y:base+t*H-.3,z:Math.sin(a)*rr,a,s:.24+rnd()*.12,rot:rnd()});}
+    // gift boxes of light round the base; a smaller one sometimes sits on a bigger one
+    const gifts=[];for(let g=0,ng=state.gifts|0;g<ng;g++){
+      for(let tries=0;tries<12;tries++){const a=rnd()*Math.PI*2,r=4.05+rnd()*1.05,w=.6+rnd()*.5,h=.45+rnd()*.5,d=.6+rnd()*.45,x=Math.cos(a)*r,z=Math.sin(a)*r,rad=Math.max(w,d)*.6;
+        let under=null,ok=true;for(const o of gifts){const dd=Math.hypot(o.x-x,o.z-z);if(dd<rad+o.rad){if(!under&&!o.top&&!o.on&&o.w>w&&o.d>d)under=o;else{ok=false;break;}}}
+        if(!ok)continue;
+        const kind=g%3,c=kind===0?gcol:kind===1?mix(gcol,white,.55):mix(gcol,orn[1],.4);
+        if(under){under.top=true;gifts.push({x:under.x,z:under.z,y0:under.y0+under.h,w:w*.7,h:h*.75,d:d*.7,rad:0,rot:under.rot+rnd()-.5,c,on:true});}
+        else gifts.push({x,z,y0:-5.5,w,h,d,rad,rot:rnd()*Math.PI,c});
+        break;}}
+    const fB=baubles.length?Math.min(.13,.02+baubles.length*.0011):0,fG=gifts.length?Math.min(.16,.015+gifts.length*.0062):0;
+    // share of particles per detail, cumulative
+    const cut=[];let acc=0;for(const [k,f] of [['bough',.685-fB-fG],['garland',.09],['bulb',.05],['band',.04],['star',.035],['flake',.02],['bauble',fB],['gift',fG],['halo',.02],['ground',.06]]){acc+=f;cut.push([k,acc]);}
     for(let i=0;i<n;i++){
-      const r=Math.random();
-      if(r<.62){ // layered boughs, brighter tips
-        const t=1-Math.sqrt(Math.random());
-        const rad=radAt(t);
-        const d=rad*Math.pow(Math.random(),.28);
-        const a=rand(0,Math.PI*2);
-        const y=base+t*H-.4*Math.pow(d/rad,2)*(1-t)*1.3;
-        const tip=d/rad>.86,sp=Math.random()<.035;
+      const r=Math.random()*acc;let kind='ground';for(const [k,c] of cut)if(r<c){kind=k;break;}
+      if(kind==='bough'){ // layered boughs, brighter tips
+        const t=1-Math.sqrt(Math.random()),rad=radAt(t),d=rad*Math.pow(Math.random(),.28),a=rand(0,Math.PI*2);
+        const y=base+t*H-.4*Math.pow(d/rad,2)*(1-t)*1.3,tip=d/rad>.86,sp=Math.random()<.035;
         let c=mix(fol1,fol2,Math.random());c=mix(c,[1,1,.92],tip?.22:t*.12);
         set(i,Math.cos(a)*d,y,Math.sin(a)*d,sp?[.95,1,.9]:c,sp?.75:rand(.32,.55)*(1-t*.38)*(tip?1.35:1),sp?1.3:rand(.8,1.2),t*1.6+rand(0,.35));
-      }else if(r<.73){ // golden garland dust with a light wave running up it
-        const t=1-Math.sqrt(Math.random());
-        const a=t*7*Math.PI*2;const rad=radAt(t)*1.02+.1;
-        set(i,Math.cos(a)*rad+gauss()*.03,base+t*H+gauss()*.03-.2,Math.sin(a)*rad+gauss()*.03,gar,rand(.75,1)*(1-t*.35),rand(1.1,1.5),t*1.6+.2+rand(0,.2));
+      }else if(kind==='garland'){ // golden garland dust with a light wave running up it
+        const t=1-Math.sqrt(Math.random()),a=t*7*Math.PI*2,rad=R*(1-t)*.9+.14;
+        set(i,Math.cos(a)*rad+gauss()*.035,base+t*H+gauss()*.035-.2,Math.sin(a)*rad+gauss()*.035,gar,rand(.55,.85)*(1-t*.45),rand(.9,1.3),t*1.6+.2+rand(0,.2));
         chase[i]=t+.001;
-      }else if(r<.80){ // fairy-light bulbs on a second strand
-        const k=Math.random()*120|0,t=1-Math.sqrt((k+.5)/120);
-        const a=t*7*Math.PI*2+Math.PI;const rad=radAt(t)*1.02+.14;
+      }else if(kind==='bulb'){ // fairy-light bulbs on a second strand
+        const k=Math.random()*120|0,t=1-Math.sqrt((k+.5)/120),a=t*7*Math.PI*2+Math.PI,rad=R*(1-t)*.92+.18;
         set(i,Math.cos(a)*rad+gauss()*.03,base+t*H-.2+gauss()*.03,Math.sin(a)*rad+gauss()*.03,orn[k%3],rand(.75,1),rand(1.7,2.4),t*1.6+.3);
         chase[i]=((k%3)/3)+.001;
-      }else if(r<.845){ // topper star
+      }else if(kind==='band'){ // a sheer aurora ribbon wound the other way
+        const t=Math.pow(Math.random(),.8)*.92,a=-t*3.2*Math.PI*2+.7,rad=R*(1-t)*.98+.32,w=(Math.random()-.5)*.36*(1-t*.6);
+        set(i,Math.cos(a)*rad,base+t*H-.1+w,Math.sin(a)*rad,mix(mix(a1,a2,t),[1,1,1],.25),rand(.18,.32)*(1-Math.abs(w)*2),rand(.7,1),t*1.6+.4);
+      }else if(kind==='star'){ // topper star
         let x,y;do{x=rand(-.8,.8);y=rand(-.8,.8);}while(!inStar(x,y,.8,.34));
         set(i,x,5.15+y,gauss()*.06,star,rand(.55,.85),rand(1.3,1.9),1.9+rand(0,.3));
+      }else if(kind==='flake'){ // six arms with little twigs, facing out from the tree
+        const f=flakes[Math.random()*flakes.length|0],arm=(Math.random()*6|0)*Math.PI/3+f.rot,u=Math.random();
+        let X=Math.cos(arm)*u*f.s,Y=Math.sin(arm)*u*f.s;
+        if(Math.random()<.35){const tw=arm+(Math.random()<.5?1:-1)*Math.PI/3,v=Math.random()*.3*f.s,o=.55*f.s;X=Math.cos(arm)*o+Math.cos(tw)*v;Y=Math.sin(arm)*o+Math.sin(tw)*v;}
+        const tx=-Math.sin(f.a),tz=Math.cos(f.a);
+        set(i,f.x+tx*X,f.y+Y,f.z+tz*X,u<.12?white:ice,rand(.7,.95),rand(.9,1.2),(f.y-base)/H*1.6+.35);
+      }else if(kind==='bauble'){
+        const b=baubles[Math.random()*baubles.length|0],u=gauss(),v=gauss(),w=gauss(),l=Math.hypot(u,v,w)||1,rr=b[4]*Math.cbrt(Math.random());
+        const hl=v/l>.5&&u/l<0;
+        set(i,b[0]+u/l*rr,b[1]+v/l*rr,b[2]+w/l*rr,hl?mix(b[3],[1,1,1],.6):b[3],rand(.65,.95),rand(1.2,1.8),(b[1]-base)/H*1.6+.3);
+      }else if(kind==='gift'){ // glowing edges, ribbon, bow
+        const g=gifts[Math.random()*gifts.length|0],hw=g.w/2,hh=g.h/2,hd=g.d/2;let x,y,z,c=g.c,k=.95,sz=1.15;const m=Math.random();
+        if(m<.45){const ax=Math.random()*3|0,s1=Math.random()<.5?-1:1,s2=Math.random()<.5?-1:1,v=rand(-1,1);
+          if(ax===0){x=v*hw;y=s1*hh;z=s2*hd;}else if(ax===1){x=s1*hw;y=v*hh;z=s2*hd;}else{x=s1*hw;y=s2*hh;z=v*hd;}}
+        else if(m<.75){c=rcol;k=.9;sz=1.1;const q=Math.random();
+          if(q<.5){x=gauss()*.02;if(Math.random()<.5){y=hh;z=rand(-hd,hd);}else{z=(Math.random()<.5?-1:1)*hd;y=rand(-hh,hh);}}
+          else{z=gauss()*.02;if(Math.random()<.5){y=hh;x=rand(-hw,hw);}else{x=(Math.random()<.5?-1:1)*hw;y=rand(-hh,hh);}}}
+        else if(m<.88){c=rcol;k=1;sz=1.2;const a=rand(0,Math.PI*2),side=Math.random()<.5?-1:1;x=side*(.14+.12*Math.cos(a));y=hh+.12+.1*Math.sin(a);z=0;}
+        else{k=.3;sz=.85;const f=Math.random()*3|0,sg=Math.random()<.5?-1:1;x=rand(-hw,hw);y=rand(-hh,hh);z=rand(-hd,hd);if(f===0)x=sg*hw;else if(f===1)y=sg*hh;else z=sg*hd;}
+        const cr=Math.cos(g.rot),sr=Math.sin(g.rot);
+        set(i,g.x+x*cr-z*sr,g.y0+hh+y,g.z+x*sr+z*cr,c,k,sz,rand(0,.4)+(g.on?.35:0));
+      }else if(kind==='halo'){ // a ring of light on the snow, with a glint running round it
+        const a=rand(0,Math.PI*2),rr=5.75+gauss()*.05;
+        set(i,Math.cos(a)*rr,-5.47,Math.sin(a)*rr,gar,rand(.3,.5),rand(.8,1.1),rand(.2,.5));
+        chase[i]=a/(Math.PI*2)+.001;
       }else{
         const a=rand(0,Math.PI*2),rr=1.2+Math.pow(Math.random(),1.6)*10;
         const c=Math.random()<.7?[.85,.9,1]:mix(a1,gar,Math.random());
-        set(i,Math.cos(a)*rr,-5.44+Math.abs(gauss())*.03,Math.sin(a)*rr,c,rand(.12,.26)*(1-rr/14),rand(.6,1),rr*.05);
+        set(i,Math.cos(a)*rr,-5.5+gauss()*.05,Math.sin(a)*rr,c,rand(.12,.26)*(1-rr/14),rand(.6,1),rr*.05);
       }
     }
   }else if(name==='text'){
@@ -1018,7 +952,7 @@ function chime(){if(!actx||actx.state!=='running')return;const sc=[84,86,88,91,9
 function applyPalette(){
   const p=PALETTES[state.palette];
   skyU.uSky1.value.set(p.sky[0]);skyU.uSky2.value.set(p.sky[1]);skyU.uA1.value.set(p.aur[0]);skyU.uA2.value.set(p.aur[1]);
-  glowU.uC.value.set(p.gar);rayU.uC.value.set(p.star);decorPalette(p);
+  glowU.uC.value.set(p.gar);rayU.uC.value.set(p.star);
   document.documentElement.style.setProperty('--accent',p.gar==='#ffffff'?'#bfeeff':p.gar==='#fff0f6'?'#ffb3d9':p.gar);
   document.documentElement.style.setProperty('--accent-2',p.aur[0]);
   document.querySelectorAll('.sw').forEach((b,i)=>b.setAttribute('aria-pressed',i===state.palette));
@@ -1067,7 +1001,7 @@ canvas.addEventListener('dblclick',e=>{if(document.body.classList.contains('intr
 const clock=new THREE.Clock();
 function onResize(){
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  cam.target.y=camera.aspect<1?1.3:0.3;  // portrait: greeting sits on top, so the tree sits lower
+  cam.target.y=camera.aspect<1?.7:-.7;  // keep the gift boxes clear of the shape dock; portrait leaves room for the greeting
   uniforms.uScale.value=Math.max(1.6,Math.min(3.2,2.4*innerHeight/900));skyU.uAsp.value=innerWidth/innerHeight;
 }
 addEventListener('resize',onResize);onResize();
@@ -1124,7 +1058,7 @@ function tick(){
       FL[i]-=dt;FV[i3]*=g;FV[i3+1]=FV[i3+1]*g-2.2*dt;FV[i3+2]*=g;FP[i3]+=FV[i3]*dt;FP[i3+1]+=FV[i3+1]*dt;FP[i3+2]+=FV[i3+2]*dt;
       const k=Math.max(0,Math.min(1,FL[i]/FZ[i]));const fl=k*(.7+.3*Math.sin(t*30+i));FC[i3]=FB[i3]*fl;FC[i3+1]=FB[i3+1]*fl;FC[i3+2]=FB[i3+2]*fl;FS[i]=1.6*Math.max(k,.15);}
     if(any){const a=fw.geometry.attributes;a.position.needsUpdate=a.aColor.needsUpdate=a.aSize.needsUpdate=true;}}
-  updatePhotos(t,dt);updateDecor(t,dt);
+  updatePhotos(t,dt);
   glowU.uK.value+=(((curShape==='tree')?1:.35)-glowU.uK.value)*.04;
   rayU.uA.value+=(((curShape==='tree'&&t-morphStart>1.8)?1:0)-rayU.uA.value)*.05;rays.quaternion.copy(camera.quaternion);rays.visible=rayU.uA.value>.01;
   if(gesture.on)gestureStep(t);
@@ -1245,9 +1179,9 @@ fDensity.addEventListener('change',()=>{state.density=+fDensity.value;initField(
 fDensity.addEventListener('input',()=>{$('#oDensity').textContent=(+fDensity.value).toLocaleString();});
 fSnow.addEventListener('input',()=>{state.snow=+fSnow.value;$('#oSnow').textContent=state.snow.toLocaleString();});
 fSnow.addEventListener('change',()=>{initSnow(state.snow);saveState();});
-{let raf=0;const rebuild=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{buildDecor();saveState();});};
-  [['fGifts','gifts','oGifts'],['fBalls','balls','oBalls']].forEach(([id,k,o])=>{$('#'+id).addEventListener('input',e=>{state[k]=+e.target.value;$('#'+o).textContent=state[k];rebuild();});});
-  [['fGc','gc'],['fRc','rc'],['fBc','bc']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{state[k]=e.target.value;rebuild();}));}
+{const rebuild=()=>{saveState();if(state.shape==='tree'&&!holdBurst){lastAuto=clock.elapsedTime;applyShape('tree');}else if(state.shape!=='tree'){lastAuto=clock.elapsedTime;setShape('tree');}};
+  [['fGifts','gifts','oGifts'],['fBalls','balls','oBalls']].forEach(([id,k,o])=>{const el=$('#'+id);el.addEventListener('input',()=>{state[k]=+el.value;$('#'+o).textContent=state[k];});el.addEventListener('change',rebuild);});
+  [['fGc','gc'],['fRc','rc'],['fBc','bc']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{state[k]=e.target.value;rebuild();}));}
 fRot.addEventListener('input',()=>{state.rot=+fRot.value;$('#oRot').textContent='×'+state.rot.toFixed(1);saveState();});
 $('#fAuto').addEventListener('change',e=>{state.auto=e.target.checked;lastAuto=clock.elapsedTime;syncAuto();saveState();});
 
@@ -1493,7 +1427,7 @@ function gestureStep(t){
 /* ---------------- boot ---------------- */
 document.body.classList.add('intro');
 syncFields();applyPalette();renderIntro();renderCard(false);
-buildDecor();initField(state.density);applyShape('seed',true);initSnow(state.snow);
+initField(state.density);applyShape('seed',true);initSnow(state.snow);
 tick();
 })();
 </script>
