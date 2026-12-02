@@ -344,13 +344,13 @@ input[type=range]{width:100%;accent-color:var(--gold);}
   <button class="tb" id="studioBtn" title="定制 (C)" aria-label="打开定制工作室"><span class="dot"></span>定制</button>
 </div>
 <button id="exitImm" class="ui" aria-label="退出沉浸模式">退出沉浸 · ESC</button>
-<div id="tip" class="ui">移动 魔法棒 · 点击 烟花 · 双击 比心 · 长按 绽放</div>
+<div id="tip" class="ui">移动 魔法棒 · 点击 烟花 · 双击 爱心 · 长按 绽放</div>
 <div id="gHud" class="ui" hidden>
   <div class="g-cam"><video id="gVideo" playsinline muted></video><canvas id="gCanvas" width="320" height="240"></canvas></div>
   <div id="gLabel">举起你的手</div>
   <div id="gConf" aria-hidden="true"></div>
   <div id="gCalBar" hidden><i></i></div>
-  <div class="g-legend"><span data-g="point"><b>食指</b>魔法棒</span><span data-g="pinch"><b>捏合</b>烟花</span><span data-g="open"><b>张手</b>绽放</span><span data-g="fist"><b>握拳拖</b>旋转</span><span data-g="victory"><b>比耶</b>换形态</span><span data-g="heart"><b>比心</b>变爱心</span><span data-g="photo" id="gPhotoTip" hidden><b>捏照片</b>拿起来</span><span data-g="off"><b>再点</b>关闭</span></div>
+  <div class="g-legend"><span data-g="point"><b>食指</b>魔法棒</span><span data-g="pinch"><b>捏合</b>烟花</span><span data-g="open"><b>张手</b>绽放</span><span data-g="fist"><b>握拳拖</b>旋转</span><span data-g="victory"><b>比耶</b>换形态</span><span data-g="heart"><b>🤟</b>变爱心</span><span data-g="photo" id="gPhotoTip" hidden><b>捏照片</b>拿起来</span><span data-g="off"><b>再点</b>关闭</span></div>
   <button id="gCal" type="button">教它认你的手 ›</button>
 </div>
 
@@ -1112,7 +1112,7 @@ setInterval(tickCountdown,1000);tickCountdown();
 function openIntroGift(){
   document.body.classList.remove('intro');document.body.classList.add('live');$('#intro').classList.add('gone');
   firework(new THREE.Vector3(0,.3,0));
-  setShape(state.shape);renderCard(true);lastAuto=clock.elapsedTime;
+  setShape('tree');renderCard(true);lastAuto=clock.elapsedTime;
   if(matchMedia('(hover: none)').matches)$('#tip').textContent='点击 烟花 · 长按 绽放 · 拖动 旋转';
   $('#tip').classList.remove('fade');clearTimeout(openIntroGift._t);openIntroGift._t=setTimeout(()=>$('#tip').classList.add('fade'),9000);
   if(state.track!=='off')startMusic();else ensureAudio()&&actx.resume();
@@ -1230,7 +1230,7 @@ addEventListener('keyup',e=>{if((e.key===' '||e.key==='Enter')&&gift.hold){giftR
 
 /* ---------------- hand gestures (MediaPipe, loaded on demand) ---------------- */
 const gesture={on:false,lm:null,video:null,stream:null,lastVT:-1,cur:'none',cand:'none',candN:0,cool:0,heartCool:0,hist:[],swX:null,gx:null,gy:null,swT:0,wx:null,wy:null,lastSeen:0,palmX:null,loading:false};
-const G_NAMES={heart:'比心 ♥',point:'魔法棒',pinch:'烟花！',open:'绽放',fist:'抓住 · 拖动旋转',victory:'换形态',none:'…'};
+const G_NAMES={heart:'我爱你 ♥',point:'魔法棒',pinch:'烟花！',open:'绽放',fist:'抓住 · 拖动旋转',victory:'换形态',none:'…'};
 async function startGesture(){
   if(gesture.loading)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('这里用不了摄像头。用鼠标或手指当魔法棒也一样好玩');return;}
@@ -1244,7 +1244,7 @@ async function startGesture(){
       gesture.lm=await makeRecognizer(mp,fs);
     }
     gesture.on=true;$('#gHud').hidden=false;syncPhotoUI();$('#gestureBtn').setAttribute('aria-pressed','true');$('#tip').classList.add('fade');
-    toast('举起手：食指画星屑，捏合放烟花，比心变爱心');
+    toast('举起手：食指画星屑，捏合放烟花，🤟 变爱心');
   }catch(e){
     stopGesture();
     let inFrame=false;try{inFrame=window.top!==window;}catch(_){inFrame=true;}
@@ -1281,7 +1281,7 @@ function jointAng(a,b,c){ // how far the chain a→b→c bends away from straigh
   return Math.acos(Math.max(-1,Math.min(1,d)))*57.2958;
 }
 function fingerBend(L,f){const m=[5,9,13,17][f];return jointAng(L[0],L[m],L[m+1])*.6+jointAng(L[m],L[m+1],L[m+2])+jointAng(L[m+1],L[m+2],L[m+3]);}
-const MODEL_MAP={Closed_Fist:'fist',Open_Palm:'open',Victory:'victory',Pointing_Up:'point'};
+const MODEL_MAP={Closed_Fist:'fist',Open_Palm:'open',Victory:'victory',Pointing_Up:'point',ILoveYou:'heart'};
 // where along the index finger (0 = knuckle, 1 = tip) the thumb tip sits, and how far from it
 function thumbOnIndex(L){
   const p=L[4],ch=[5,6,7,8],seg=[];let tot=0,best=1e9,bs=0,acc=0;
@@ -1306,7 +1306,7 @@ function calNear(F,g){ // distance to the user's own recorded samples of g, in u
 }
 function calModel(F){
   if(!calib.data)return null;let best=null,br=1;
-  for(const g of ['pinch','fist','heart']){const r=calNear(F,g);if(r<br){br=r;best=g;}}
+  for(const g of ['pinch','fist']){const r=calNear(F,g);if(r<br){br=r;best=g;}}
   return best?{g:best,c:Math.min(1,1.15-br*.5),F}:null;
 }
 function classify(h,wl,top,cal){
@@ -1325,18 +1325,17 @@ function ruleClassify(F,B,ext,curl,m,ms){
   // fist: index wrapped right down to the palm (tip close to the wrist), middle + ring folded
   const together=F.sep<.33||B[1]-B[0]<35;
   const fisty=(curl[1]&&curl[2]&&B[0]>80&&together&&(F.reach<1.15||B[0]>185))||(m==='fist'&&ms>.75&&together);
-  // finger heart: index only half bent, thumb lying fairly straight across its middle, middle + ring folded
-  if(!fisty&&!together&&curl[1]&&curl[2]&&B[0]>30&&B[0]<185&&F.reach>.9&&F.s>.2&&F.s<.8&&F.d<.34&&F.tb<75&&F.tips>.2)
-    return {g:'heart',c:Math.min(1,1.2-F.d/.34*.4),F};
   if(fisty)return {g:'fist',c:Math.max(.75,m==='fist'?ms:0),F};
   if(m&&ms>.55&&m!=='fist')return {g:m,c:ms,F};
+  // 🤟 by shape: index + pinky up, middle + ring folded (model unsure, or hand tilted)
+  if(ext[0]&&ext[3]&&curl[1]&&curl[2])return {g:'heart',c:.7,F};
   if(m==='fist'&&ms>.7&&curl[1]&&curl[2])return {g:'fist',c:ms,F};
   if(ext[0]&&curl[1]&&curl[2])return {g:'point',c:.7,F};
   if(ext[0]&&ext[1]&&curl[2]&&curl[3])return {g:'victory',c:.7,F};
   if(ext.every(Boolean)&&F.tips>.5)return {g:'open',c:.7,F};
   return {g:'none',c:0,F};
 }
-const G_VOTES={pinch:3,heart:3,fist:3,point:3,none:5};   // frames out of the last 6 needed to switch
+const G_VOTES={pinch:3,heart:4,fist:3,point:3,none:5};   // frames out of the last 6 needed to switch
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function drawHand(h){
   const c=$('#gCanvas'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!h)return;
@@ -1346,9 +1345,9 @@ function drawHand(h){
   x.fillStyle='#fff';h.forEach((p,i)=>{x.beginPath();x.arc(p.x*c.width,p.y*c.height,i%4===0&&i?4:2.2,0,7);x.fill();});
 }
 /* personal calibration: record ~1s of each tricky gesture, then match against the user's own hand */
-const CAL_STEPS=[['pinch','捏合','拇指尖碰食指尖'],['fist','握拳','四指握紧'],['heart','比心','拇指压在食指中间']],CAL_N=30;
+const CAL_STEPS=[['pinch','捏合','拇指尖碰食指尖'],['fist','握拳','四指握紧']],CAL_N=30;
 const calib={on:false,step:0,phase:'prep',t0:0,buf:[],rec:{},data:null};
-try{const j=JSON.parse(localStorage.getItem('noel-gcal-v2')||'null');if(j&&j.tau&&j.pinch&&j.fist&&j.heart)calib.data=j;}catch(e){}
+try{const j=JSON.parse(localStorage.getItem('noel-gcal-v3')||'null');if(j&&j.tau&&j.pinch&&j.fist)calib.data=j;}catch(e){}
 function ding(m,vel=.1){if(actx&&actx.state==='running')bell(m,actx.currentTime,vel,1.2);}
 function calibStart(){
   if(!gesture.on||!gesture.lm)return;
@@ -1380,10 +1379,10 @@ function calibStep(t,L){
   for(const k in calib.rec){const S=calib.rec[k],nn=S.map((v,i)=>{let m=9;S.forEach((w,j)=>{if(i===j)return;let q=0;for(let x=0;x<v.length;x++)q+=(v[x]-w[x])**2;m=Math.min(m,Math.sqrt(q));});return m;}).sort((a,b)=>a-b);
     tau[k]=Math.max(.2,nn[nn.length>>1]*4,nn[Math.floor(nn.length*.9)]*1.6);}
   calib.data={...calib.rec,tau};
-  try{localStorage.setItem('noel-gcal-v2',JSON.stringify(calib.data));}catch(e){}
+  try{localStorage.setItem('noel-gcal-v3',JSON.stringify(calib.data));}catch(e){}
   calibStop(true);$('#gLabel').textContent='记住你的手了';$('#gConf').textContent='✦';
   if(actx&&actx.state==='running'){const t0=actx.currentTime;[79,84,88,91].forEach((m,k)=>bell(m,t0+k*.08,.12,1.4));}
-  toast('记住你的手了：捏合、握拳、比心都会按你的习惯来认');
+  toast('记住你的手了：捏合和握拳会按你的习惯来认');
 }
 $('#gCal').addEventListener('click',()=>calib.on?calibStop(false):calibStart());
 $('#gCal').textContent=calib.data?'重新教它认手 ›':'教它认你的手 ›';
@@ -1408,7 +1407,7 @@ function gestureStep(t){
       if(pf.idx>=0)stepPhoto(1,true);
       else{let pi=photoAt(x,y);if(pi<0&&t-pf.lastHoverAt<.8)pi=pf.lastHover;
         if(pi>=0)focusPhoto(pi);else{const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))firework(pt);}}}
-    if(g==='heart'&&t>gesture.heartCool){gesture.heartCool=t+1.2;const [x,y]=toScreen(h[7]);const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))heartBurst(pt);if(holdBurst)holdBurst=false;if(state.shape!=='heart'){lastAuto=t;setShape('heart');}}
+    if(g==='heart'&&t>gesture.heartCool){gesture.heartCool=t+1.2;const [x,y]=toScreen(h[9]);const pt=new THREE.Vector3();if(screenToWorld(x,y,pt))heartBurst(pt);if(holdBurst)holdBurst=false;if(state.shape!=='heart'){lastAuto=t;setShape('heart');}}
     if(g==='fist'&&pf.idx>=0)closePhoto();
     else if(g==='open'&&pf.idx>=0){}
     else if(g==='open'&&!holdBurst){holdBurst=true;applyShape('burst');chime();}
