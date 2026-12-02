@@ -612,18 +612,29 @@ function buildShape(name,n,pal){
       baubles.push([Math.cos(a)*rr,base+t*H-.25,Math.sin(a)*rr,b%3===0?gar:b%5===1?orn[(b>>1)%3]:bcol,.12+rnd()*.12]);}
     // little snowflake ornaments hanging on the boughs
     const flakes=[];for(let k=0;k<9;k++){const t=.1+rnd()*.68,a=rnd()*Math.PI*2,rr=radAt(t)+.06;flakes.push({x:Math.cos(a)*rr,y:base+t*H-.3,z:Math.sin(a)*rr,a,s:.24+rnd()*.12,rot:rnd()});}
-    // gift boxes of light round the base; a smaller one sometimes sits on a bigger one
-    const gifts=[];for(let g=0,ng=state.gifts|0;g<ng;g++){
-      for(let tries=0;tries<12;tries++){const a=rnd()*Math.PI*2,r=4.05+rnd()*1.05,w=.6+rnd()*.5,h=.45+rnd()*.5,d=.6+rnd()*.45,x=Math.cos(a)*r,z=Math.sin(a)*r,rad=Math.max(w,d)*.6;
-        let under=null,ok=true;for(const o of gifts){const dd=Math.hypot(o.x-x,o.z-z);if(dd<rad+o.rad){if(!under&&!o.top&&!o.on&&o.w>w&&o.d>d)under=o;else{ok=false;break;}}}
+    // gift boxes of light: a few loose piles + strays, mixed sizes, some stacked, some leaning in the snow
+    const gifts=[],ng=state.gifts|0,nc=ng<=3?1:ng<=8?2:ng<=16?3:4,centers=[];
+    {let a=rnd()*Math.PI*2;for(let k=0;k<nc;k++){centers.push({a,r:4.1+rnd()*1.1});a+=Math.PI*2/nc*(.6+rnd()*.8);}}
+    for(let g=0;g<ng;g++){
+      const kind=g%3,c=kind===0?gcol:kind===1?mix(gcol,white,.55):mix(gcol,orn[1],.4);
+      const sz=rnd(),flat=rnd()<.3,w=.42+sz*.75,d=w*(.65+rnd()*.5),h=flat?.28+rnd()*.22:.42+rnd()*.7;
+      for(let tries=0;tries<16;tries++){
+        let x,z;
+        if(rnd()<.18){const a=rnd()*Math.PI*2,r=3.7+rnd()*2.6;x=Math.cos(a)*r;z=Math.sin(a)*r;}         // stray
+        else{const ct=centers[(g+tries)%nc],ca=ct.a+(rnd()-.5)*.55,cr=ct.r+(rnd()-.5)*1.3;x=Math.cos(ca)*cr;z=Math.sin(ca)*cr;}
+        if(Math.hypot(x,z)<3.55)continue;
+        const rad=Math.max(w,d)*.55;let under=null,ok=true;
+        for(const o of gifts){const dd=Math.hypot(o.x-x,o.z-z);if(dd<rad+o.rad*.9){if(!under&&o.lvl<2&&!o.top&&o.w>w*1.05&&o.d>d*.95&&!o.tilt)under=o;else{ok=false;break;}}}
         if(!ok)continue;
-        const kind=g%3,c=kind===0?gcol:kind===1?mix(gcol,white,.55):mix(gcol,orn[1],.4);
-        if(under){under.top=true;gifts.push({x:under.x,z:under.z,y0:under.y0+under.h,w:w*.7,h:h*.75,d:d*.7,rad:0,rot:under.rot+rnd()-.5,c,on:true});}
-        else gifts.push({x,z,y0:-5.5,w,h,d,rad,rot:rnd()*Math.PI,c});
-        break;}}
-    const fB=baubles.length?Math.min(.13,.02+baubles.length*.0011):0,fG=gifts.length?Math.min(.16,.015+gifts.length*.0062):0;
+        const g2={w,d,h,c,rot:rnd()*Math.PI*2,tilt:0,tdir:0};
+        if(under){under.top=true;const off=(o)=>(rnd()-.5)*o*.45;
+          Object.assign(g2,{x:under.x+off(under.w-w),z:under.z+off(under.d-d),y0:under.y0+under.h*Math.cos(under.tilt),rad:0,lvl:under.lvl+1,rot:under.rot+(rnd()-.5)*1.3});}
+        else{Object.assign(g2,{x,z,y0:-5.5,rad,lvl:0});if(rnd()<.25){g2.tilt=.06+rnd()*.1;g2.tdir=rnd()*Math.PI*2;}}
+        gifts.push(g2);break;}
+    }
+    const fB=baubles.length?Math.min(.13,.02+baubles.length*.0011):0,fG=gifts.length?Math.min(.2,.03+gifts.length*.008):0;
     // share of particles per detail, cumulative
-    const cut=[];let acc=0;for(const [k,f] of [['bough',.685-fB-fG],['garland',.09],['bulb',.05],['band',.04],['star',.035],['flake',.02],['bauble',fB],['gift',fG],['halo',.02],['ground',.06]]){acc+=f;cut.push([k,acc]);}
+    const cut=[];let acc=0;for(const [k,f] of [['bough',.685-fB-fG],['garland',.09],['bulb',.05],['band',.04],['star',.035],['flake',.02],['bauble',fB],['gift',fG],['ground',.08]]){acc+=f;cut.push([k,acc]);}
     for(let i=0;i<n;i++){
       const r=Math.random()*acc;let kind='ground';for(const [k,c] of cut)if(r<c){kind=k;break;}
       if(kind==='bough'){ // layered boughs, brighter tips
@@ -657,15 +668,18 @@ function buildShape(name,n,pal){
         set(i,b[0]+u/l*rr,b[1]+v/l*rr,b[2]+w/l*rr,hl?mix(b[3],[1,1,1],.6):b[3],rand(.65,.95),rand(1.2,1.8),(b[1]-base)/H*1.6+.3);
       }else if(kind==='gift'){ // glowing edges, ribbon, bow
         const g=gifts[Math.random()*gifts.length|0],hw=g.w/2,hh=g.h/2,hd=g.d/2;let x,y,z,c=g.c,k=.95,sz=1.15;const m=Math.random();
-        if(m<.45){const ax=Math.random()*3|0,s1=Math.random()<.5?-1:1,s2=Math.random()<.5?-1:1,v=rand(-1,1);
+        if(m<.56){const ax=Math.random()*3|0,s1=Math.random()<.5?-1:1,s2=Math.random()<.5?-1:1,v=rand(-1,1);
           if(ax===0){x=v*hw;y=s1*hh;z=s2*hd;}else if(ax===1){x=s1*hw;y=v*hh;z=s2*hd;}else{x=s1*hw;y=s2*hh;z=v*hd;}}
-        else if(m<.75){c=rcol;k=.9;sz=1.1;const q=Math.random();
+        else if(m<.8){c=rcol;k=.95;sz=1.1;const q=Math.random();
           if(q<.5){x=gauss()*.02;if(Math.random()<.5){y=hh;z=rand(-hd,hd);}else{z=(Math.random()<.5?-1:1)*hd;y=rand(-hh,hh);}}
           else{z=gauss()*.02;if(Math.random()<.5){y=hh;x=rand(-hw,hw);}else{x=(Math.random()<.5?-1:1)*hw;y=rand(-hh,hh);}}}
-        else if(m<.88){c=rcol;k=1;sz=1.2;const a=rand(0,Math.PI*2),side=Math.random()<.5?-1:1;x=side*(.14+.12*Math.cos(a));y=hh+.12+.1*Math.sin(a);z=0;}
-        else{k=.3;sz=.85;const f=Math.random()*3|0,sg=Math.random()<.5?-1:1;x=rand(-hw,hw);y=rand(-hh,hh);z=rand(-hd,hd);if(f===0)x=sg*hw;else if(f===1)y=sg*hh;else z=sg*hd;}
+        else if(m<.92){c=rcol;k=1;sz=1.2;const a=rand(0,Math.PI*2),side=Math.random()<.5?-1:1;x=side*(.14+.12*Math.cos(a));y=hh+.12+.1*Math.sin(a);z=0;}
+        else{k=.2;sz=.8;const f=Math.random()*3|0,sg=Math.random()<.5?-1:1;x=rand(-hw,hw);y=rand(-hh,hh);z=rand(-hd,hd);if(f===0)x=sg*hw;else if(f===1)y=sg*hh;else z=sg*hd;}
+        if(g.tilt){ // lean: tip the box about a horizontal axis, keep its low corner on the snow
+          const ct=Math.cos(g.tilt),st=Math.sin(g.tilt),ca=Math.cos(g.tdir-g.rot),sa=Math.sin(g.tdir-g.rot);
+          const u=x*ca+z*sa,v=-x*sa+z*ca,u2=u*ct-(y+hh)*st,y2=u*st+(y+hh)*ct;x=u2*ca-v*sa;z=u2*sa+v*ca;y=y2-hh+Math.max(hw,hd)*st*.9;}
         const cr=Math.cos(g.rot),sr=Math.sin(g.rot);
-        set(i,g.x+x*cr-z*sr,g.y0+hh+y,g.z+x*sr+z*cr,c,k,sz,rand(0,.4)+(g.on?.35:0));
+        set(i,g.x+x*cr-z*sr,g.y0+hh+y,g.z+x*sr+z*cr,c,k,sz,rand(0,.4)+(g.lvl?.35*g.lvl:0));
       }else if(kind==='halo'){ // a ring of light on the snow, with a glint running round it
         const a=rand(0,Math.PI*2),rr=5.75+gauss()*.05;
         set(i,Math.cos(a)*rr,-5.47,Math.sin(a)*rr,gar,rand(.3,.5),rand(.8,1.1),rand(.2,.5));
