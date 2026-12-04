@@ -221,7 +221,7 @@ input[type=range]{width:100%;accent-color:var(--gold);}
 @keyframes shock{0%{opacity:.7;transform:scale(.3)}100%{opacity:0;transform:scale(7)}}
 #openGift.opened .gb-wrap{animation:boxGo .8s cubic-bezier(.4,0,.2,1) .12s forwards;}
 @keyframes boxGo{to{opacity:0;transform:translateY(-6px) scale(.92)}}
-body.revealing #brand{animation-delay:6.9s}body.revealing #cd{animation-delay:7.1s}body.revealing #actions{animation-delay:7.3s}body.revealing #dock{animation-delay:7.6s}body.revealing #card{animation-delay:7.9s}
+body.revealing #brand{animation-delay:5.8s}body.revealing #cd{animation-delay:6s}body.revealing #actions{animation-delay:6.2s}body.revealing #dock{animation-delay:6.4s}body.revealing #card{animation-delay:6.6s}
 .gift{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:760px;}
 .gift > *{animation:rise 1.6s cubic-bezier(.2,.7,.2,1) both;}
 .gift > :nth-child(2){animation-delay:.2s}.gift > :nth-child(3){animation-delay:.5s}.gift > :nth-child(4){animation-delay:.65s}.gift > :nth-child(5){animation-delay:.9s}.gift > :nth-child(6){animation-delay:1.1s}
@@ -531,7 +531,7 @@ const SHAPES = ['tree','text','heart','star','galaxy'];
 const DEFAULTS = {
   to:'亲爱的你', from:'一位想念你的人',
   msg:'愿今年冬天的每一片雪花，都替我向你问好。\n圣诞快乐，新的一年也要闪闪发光。',
-  word:'MERRY XMAS', palette:0, shape:'tree', auto:false, snow:1400, density:24000, rot:0.6, track:'jingle',
+  word:'MERRY XMAS', palette:3, shape:'tree', auto:false, snow:1400, density:24000, rot:0.6, track:'jingle',
   gifts:32, balls:70, glay:'ring', gc:'#ff5d78', rc:'#ffd27a', bc:'#ff9ec7'
 };
 let state = {...DEFAULTS};
@@ -1191,106 +1191,122 @@ addEventListener('resize',onResize);onResize();
 
 let lastAuto=0;
 const _lookAt=new THREE.Vector3(),TAU=Math.PI*2;
-/* ── opening sequence: a light orb leaves the box, spirals up the cone, bursts at the top;
-      the stardust rains down into a disk, gathers, rises into a cone outline and fills in as the tree ── */
-const SQ={BASE:-4.6,H:9.2,R:3.7,TOP:5.0,SP0:.8,SP1:3.0,D1:4.5,C1:5.1,O1:5.8,S20:5.75,S21:7.0,END:7.8};
-const seq={on:false,t0:0,phase:0,start:new THREE.Vector3(),a0:0,trail:[],RA:null,RR:null,RJ:null,DC:null,CO:null};
+/* ── opening sequence (after the reference): a light orb leaves the box and spirals up a cone while the camera rides
+      along; at the top it bursts into a wide swirling disk of stardust, which shrinks, grows into a cone of spiral
+      threads, and fills in from the bottom as the tree ── */
+const SQ={BASE:-4.6,H:9.2,R:3.7,TOP:5.0,SP0:.55,SP1:2.4,D1:3.7,COL:4.2,O1:4.7,FILL:1.2,END:6.5};
+const seq={on:false,t0:0,phase:0,start:new THREE.Vector3(),a0:0,cy:0,cr:1,RA:null,RR:null,RJ:null,DC:null,CO:null};
 const orb=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
   let g=x.createRadialGradient(256,64,0,256,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.14,'rgba(255,250,235,.95)');g.addColorStop(.4,'rgba(255,225,170,.3)');g.addColorStop(1,'rgba(255,210,150,0)');
   x.fillStyle=g;x.fillRect(0,0,512,128);x.globalCompositeOperation='lighter';
   [[256,9,.28],[230,2.6,.95]].forEach(([w,h,a])=>{const lg=x.createLinearGradient(256-w,0,256+w,0);lg.addColorStop(0,'rgba(255,240,225,0)');lg.addColorStop(.5,`rgba(255,252,245,${a})`);lg.addColorStop(1,'rgba(255,240,225,0)');x.fillStyle=lg;x.beginPath();x.ellipse(256,64,w,h,0,0,TAU);x.fill();});
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
   s.visible=false;s.renderOrder=5;scene.add(s);return s;})();
-const TRN=260,trP=new Float32Array(TRN*3),trC=new Float32Array(TRN*3),trailGeo=new THREE.BufferGeometry();
+const haze=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const g=x.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.35,'rgba(255,255,255,.45)');g.addColorStop(.7,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,256,256);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+  s.visible=false;scene.add(s);return s;})();
+const TRN=480,trP=new Float32Array(TRN*3),trC=new Float32Array(TRN*3),trailGeo=new THREE.BufferGeometry();
 trailGeo.setAttribute('position',new THREE.BufferAttribute(trP,3).setUsage(THREE.DynamicDrawUsage));
 trailGeo.setAttribute('color',new THREE.BufferAttribute(trC,3).setUsage(THREE.DynamicDrawUsage));
 const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 trail.frustumCulled=false;trail.visible=false;scene.add(trail);
-const _so=new THREE.Vector3(),_sw=new THREE.Vector3();
+const trailGlow=makePoints(TRN);trailGlow.visible=false;scene.add(trailGlow);
+const _so=new THREE.Vector3(),_sw=new THREE.Vector3(),_tp=new THREE.Vector3();
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function spiralAt(s,turns,a0,rOff,yTop,out){const y=SQ.BASE+.15+s*(yTop-SQ.BASE-.15),r=(SQ.R+rOff)*(1-s)+.1,a=a0+s*turns*TAU;return out.set(Math.cos(a)*r,y,Math.sin(a)*r);}
-function startSeq(from){
-  const pal=PALETTES[state.palette],dust=[hex(pal.gar),hex(pal.star),hex(pal.aur[0]),[1,.96,.92],hex(pal.fol[0])];
-  seq.on=true;seq.t0=clock.elapsedTime;seq.phase=0;seq.trail.length=0;field.scale.setScalar(1);
-  if(!screenToWorld(from.x,from.y,seq.start))seq.start.set(0,.3,0);field.worldToLocal(seq.start);
-  seq.a0=Math.PI/2-cam.theta-1.2;
-  if(!seq.RA||seq.RA.length!==N){seq.RA=new Float32Array(N);seq.RR=new Float32Array(N);seq.RJ=new Float32Array(N);seq.DC=new Float32Array(N*3);seq.CO=new Float32Array(N*3);}
-  const q=TAU/40;
-  for(let i=0;i<N;i++){const i3=i*3;seq.RA[i]=Math.random()*TAU;seq.RR[i]=Math.random();seq.RJ[i]=Math.random();
-    const c=pick(dust),b=.3+Math.random()*.45;seq.DC[i3]=c[0]*b;seq.DC[i3+1]=c[1]*b;seq.DC[i3+2]=c[2]*b;
-    const hN=Math.max(0,Math.min(1,(T[i3+1]-SQ.BASE)/SQ.H)),a=Math.round(Math.atan2(T[i3+2],T[i3])/q)*q,r=SQ.R*(1-hN)*1.02+.05;
-    seq.CO[i3]=Math.cos(a)*r;seq.CO[i3+1]=SQ.BASE+hN*SQ.H;seq.CO[i3+2]=Math.sin(a)*r;
-    P[i3]=seq.start.x;P[i3+1]=seq.start.y;P[i3+2]=seq.start.z;V[i3]=V[i3+1]=V[i3+2]=0;S[i]=0;}
-  const a=field.geometry.attributes;a.position.needsUpdate=a.aSize.needsUpdate=true;
-  const sc=hex(pal.star);orb.material.color.setRGB(.75+sc[0]*.25,.72+sc[1]*.28,.68+sc[2]*.32);
-}
-/* the orb's path is a pure function of time, so the trail can be redrawn as a smooth curve every frame */
+/* the orb's path is a pure function of time, so its trail is redrawn as one smooth curve every frame */
 const _op={vis:0,on:false};
 function orbPath(e,out){
   _op.vis=0;_op.on=false;
   if(e<SQ.SP1){
-    if(e<.4){out.copy(seq.start);out.y+=smooth(e/.4)*.9;_op.vis=Math.min(1,e/.18)*(1+.5*Math.sin(Math.min(1,e/.4)*Math.PI));}
-    else{
-      if(e<SQ.SP0){spiralAt(0,0,seq.a0,.25,SQ.TOP,_sw);const k=smooth((e-.4)/(SQ.SP0-.4));out.set(seq.start.x,seq.start.y+.9,seq.start.z).lerp(_sw,k);}
-      else{const s=(e-SQ.SP0)/(SQ.SP1-SQ.SP0),se=s<.5?2*s*s:1-Math.pow(-2*s+2,2)/2;spiralAt(se,3.25,seq.a0,.25,SQ.TOP,out);}
-      _op.vis=1;_op.on=true;}
-  }else if(e<SQ.SP1+.45){out.set(0,SQ.TOP,0);const k=(e-SQ.SP1)/.45;_op.vis=(1-k)*(1+k*2.2);}
-  else if(e>SQ.S20&&e<SQ.S21+.4){const s=Math.min(1,(e-SQ.S20)/(SQ.S21-SQ.S20)),se=1-Math.pow(1-s,1.6);
-    spiralAt(se,2.6,seq.a0+Math.PI,.55,5.15,out);_op.vis=.62*(e>SQ.S21?1-(e-SQ.S21)/.4:Math.min(1,(e-SQ.S20)/.2));_op.on=e<SQ.S21;}
+    if(e<.22){out.copy(seq.start);out.y+=smooth(e/.22)*.5;_op.vis=Math.min(1,e/.1)*(1+.7*Math.sin(Math.min(1,e/.22)*Math.PI));}
+    else if(e<SQ.SP0){spiralAt(0,0,seq.a0,.3,SQ.TOP,_sw);out.set(seq.start.x,seq.start.y+.5,seq.start.z).lerp(_sw,smooth((e-.22)/(SQ.SP0-.22)));_op.vis=1;_op.on=true;}
+    else{const s=(e-SQ.SP0)/(SQ.SP1-SQ.SP0),se=s*(1.15-.15*s);spiralAt(se,3.6,seq.a0,.3,SQ.TOP,out);_op.vis=1;_op.on=true;}
+  }else if(e<SQ.SP1+.35){out.set(0,SQ.TOP,0);const k=(e-SQ.SP1)/.35;_op.vis=(1-k)*(1+k*2.6);}
   return _op;
 }
-const trailGlow=makePoints(TRN);trailGlow.visible=false;scene.add(trailGlow);
-const _tp=new THREE.Vector3();
 function seqTrail(e,col){
-  const span=1.05,gp=trailGlow.geometry.attributes;let n=0;
-  for(let k=0;k<TRN;k++){const te=e-k*span/(TRN-1);if(te<.4)break;const o=orbPath(te,_tp);if(!o.on)break;
-    field.localToWorld(_tp);const f=Math.pow(1-k/(TRN-1),1.5);
-    trP[n*3]=_tp.x;trP[n*3+1]=_tp.y;trP[n*3+2]=_tp.z;trC[n*3]=col[0]*f;trC[n*3+1]=col[1]*f;trC[n*3+2]=col[2]*f;
-    gp.position.array[n*3]=_tp.x;gp.position.array[n*3+1]=_tp.y;gp.position.array[n*3+2]=_tp.z;
-    gp.aColor.array[n*3]=col[0]*f*.35;gp.aColor.array[n*3+1]=col[1]*f*.35;gp.aColor.array[n*3+2]=col[2]*f*.35;gp.aSize.array[n]=.35+.55*f;n++;}
-  for(let k=n;k<TRN;k++)gp.aSize.array[k]=0;
-  trail.visible=trailGlow.visible=n>1;trailGeo.setDrawRange(0,n);
-  trailGeo.attributes.position.needsUpdate=trailGeo.attributes.color.needsUpdate=true;gp.position.needsUpdate=gp.aColor.needsUpdate=gp.aSize.needsUpdate=true;
+  const gp=trailGlow.geometry.attributes,t1=Math.min(e,SQ.SP1),t0=.22,fade=e>SQ.SP1?Math.max(0,1-(e-SQ.SP1)/.7):1;let n=0;
+  if(t1>t0&&fade>0){const steps=Math.max(2,Math.min(TRN,Math.ceil((t1-t0)/(SQ.SP1-t0)*TRN)));
+    for(let k=0;k<steps;k++){const te=t1-(t1-t0)*k/(steps-1);orbPath(te,_tp);field.localToWorld(_tp);
+      const age=t1-te,f=fade*(.35+.65*Math.exp(-age*1.6));
+      trP[n*3]=_tp.x;trP[n*3+1]=_tp.y;trP[n*3+2]=_tp.z;trC[n*3]=col[0]*f;trC[n*3+1]=col[1]*f;trC[n*3+2]=col[2]*f;
+      gp.position.array.set(trP.subarray(n*3,n*3+3),n*3);gp.aColor.array[n*3]=col[0]*f*.22;gp.aColor.array[n*3+1]=col[1]*f*.22;gp.aColor.array[n*3+2]=col[2]*f*.22;gp.aSize.array[n]=.5+.4*f;n++;}}
+  for(let k=n;k<TRN;k++)gp.aSize.array[k]=0;gp.position.needsUpdate=gp.aColor.needsUpdate=gp.aSize.needsUpdate=true;
+  trail.visible=trailGlow.visible=n>1;trailGeo.setDrawRange(0,n);trailGeo.attributes.position.needsUpdate=trailGeo.attributes.color.needsUpdate=true;
+}
+function startSeq(from){
+  const pal=PALETTES[state.palette],dust=[hex(pal.aur[0]),hex(pal.fol[0]),hex(pal.fol[0]),hex(pal.aur[1]),hex(pal.gar)];
+  seq.on=true;seq.t0=clock.elapsedTime;seq.phase=0;field.scale.setScalar(1);
+  if(!screenToWorld(from.x,from.y,seq.start))seq.start.set(0,.3,0);field.worldToLocal(seq.start);
+  seq.a0=Math.PI/2-cam.theta-1.9;seq.cy=cam.target.y-2.2;seq.cr=.58;seq.cp=0;
+  if(!seq.RA||seq.RA.length!==N){seq.RA=new Float32Array(N);seq.RR=new Float32Array(N);seq.RJ=new Float32Array(N);seq.DC=new Float32Array(N*3);seq.CO=new Float32Array(N*3);}
+  for(let i=0;i<N;i++){const i3=i*3;seq.RA[i]=Math.random()*TAU;seq.RR[i]=Math.random();seq.RJ[i]=Math.random();
+    const c=pick(dust),b=.2+Math.random()*.34;seq.DC[i3]=c[0]*b;seq.DC[i3+1]=c[1]*b;seq.DC[i3+2]=c[2]*b;
+    // the cone of spiral threads the dust climbs into before it settles as the tree
+    const hN=Math.max(0,Math.min(1,(T[i3+1]-SQ.BASE)/SQ.H)),a=(i%7)/7*TAU+hN*1.7*TAU+gauss()*.03,r=SQ.R*(1-hN)*1.03+.05;
+    seq.CO[i3]=Math.cos(a)*r;seq.CO[i3+1]=SQ.BASE+hN*SQ.H;seq.CO[i3+2]=Math.sin(a)*r;
+    P[i3]=seq.start.x;P[i3+1]=seq.start.y;P[i3+2]=seq.start.z;V[i3]=V[i3+1]=V[i3+2]=0;S[i]=0;}
+  const a=field.geometry.attributes;a.position.needsUpdate=a.aSize.needsUpdate=true;
+  {const hc=hex(pal.aur[0]),hf=hex(pal.fol[0]);haze.material.color.setRGB((hc[0]+hf[0])/2,(hc[1]+hf[1])/2,(hc[2]+hf[2])/2);}
+  const sc=hex(pal.star);orb.material.color.setRGB(.75+sc[0]*.25,.72+sc[1]*.28,.68+sc[2]*.32);
+}
+/* camera rides with the orb, then eases back to the normal framing */
+function seqCam(t,dt){
+  const e=t-seq.t0,narrow=camera.aspect<1;let gy,gr,gp=0,rate=2.2;
+  if(e<SQ.SP1){orbPath(Math.min(SQ.SP1-.01,Math.max(e+.3,.01)),_tp);gy=Math.max(_tp.y-.9,SQ.BASE+2);gr=narrow?.66:.5;rate=e<.5?2.5:6;}
+  else if(e<SQ.D1){gy=SQ.TOP-1.2;gr=narrow?.66:.52;gp=-.2;rate=3;}
+  else if(e<SQ.O1){gy=(SQ.BASE+1.6+cam.target.y)/2;gr=narrow?.85:.78;gp=-.08;}
+  else{gy=cam.target.y;gr=1;}
+  const f=1-Math.exp(-rate*dt);seq.cy+=(gy-seq.cy)*f;seq.cr+=(gr-seq.cr)*f;seq.cp+=(gp-seq.cp)*(1-Math.exp(-2*dt));
+  return {ty:seq.cy,r:seq.cr,k:1-smooth(e/1.4),p:seq.cp};
 }
 function seqStep(t,dt){
   if(!seq.on)return false;
-  const e=t-seq.t0,pal=PALETTES[state.palette],sparkC=[[1,.98,.94],hex(pal.gar),hex(pal.star)],trailC=hex(pal.gar).map(v=>.45+v*.55);
-  // the orb
+  const e=t-seq.t0,pal=PALETTES[state.palette],sparkC=[[1,.98,.94],hex(pal.gar),hex(pal.star)],trailC=hex(pal.gar).map(v=>.5+v*.5);
   const op=orbPath(e,_so),vis=op.vis,on=op.on;
   orb.visible=vis>0.01;field.localToWorld(_sw.copy(_so));
   if(orb.visible){orb.position.copy(_sw);const fl=1+.08*Math.sin(t*40);orb.scale.set(4.2*vis*fl,1.05*vis*fl,1);
-    if(on){emit(_sw,e>SQ.S20?2:3,.14,1.1,sparkC,.7);if(Math.random()<.5)emit(_sw,1,.6,.8,sparkC,.3);}}
+    if(on){emit(_sw,3,.14,.9,sparkC,.7);if(Math.random()<.5)emit(_sw,1,.6,.7,sparkC,.3);}}
   seqTrail(e,trailC);
-  // events
   if(seq.phase===0&&e>=SQ.SP1){seq.phase=1;
     const top=field.localToWorld(new THREE.Vector3(0,SQ.TOP,0));
-    for(let k=0;k<340;k++){const i=fwi;fwi=(fwi+1)%FW;const a=Math.random()*TAU,sp=3.4+Math.random()*1.9;
-      FP[i*3]=top.x;FP[i*3+1]=top.y;FP[i*3+2]=top.z;FV[i*3]=Math.cos(a)*sp;FV[i*3+1]=gauss()*.22+.5;FV[i*3+2]=Math.sin(a)*sp;FL[i]=rand(1.1,1.8);FZ[i]=1.8;FB.set(pick(sparkC),i*3);}
-    emit(top,140,1.5,1.4,sparkC,.3);
+    for(let k=0;k<380;k++){const i=fwi;fwi=(fwi+1)%FW;const a=Math.random()*TAU,sp=4.2+Math.random()*1.6;
+      FP[i*3]=top.x;FP[i*3+1]=top.y;FP[i*3+2]=top.z;FV[i*3]=Math.cos(a)*sp;FV[i*3+1]=gauss()*.15+.6;FV[i*3+2]=Math.sin(a)*sp;FL[i]=rand(1,1.5);FZ[i]=1.5;FB.set(pick(sparkC),i*3);}
+    emit(top,160,1.6,1.2,sparkC,.3);
     if(actx&&actx.state==='running'){const at=actx.currentTime;[84,88,91,96].forEach((m,k)=>bell(m,at+k*.05,.13,2.2));}
-    for(let i=0;i<N;i++){const i3=i*3,sp=.8+Math.pow(seq.RR[i],.55)*8.5;
-      P[i3]=gauss()*.15;P[i3+1]=SQ.TOP+gauss()*.15;P[i3+2]=gauss()*.15;
-      V[i3]=Math.cos(seq.RA[i])*sp;V[i3+1]=-.6-Math.random()*2.6+gauss()*1.1;V[i3+2]=Math.sin(seq.RA[i])*sp;
-      C[i3]=seq.DC[i3];C[i3+1]=seq.DC[i3+1];C[i3+2]=seq.DC[i3+2];S[i]=Math.min(TS[i],1.2)*(.45+seq.RJ[i]*.45);}
+    for(let i=0;i<N;i++){const i3=i*3,sp=1+Math.pow(seq.RR[i],.5)*11;
+      P[i3]=gauss()*.1;P[i3+1]=SQ.TOP-.3+gauss()*.08;P[i3+2]=gauss()*.1;
+      V[i3]=Math.cos(seq.RA[i])*sp;V[i3+1]=gauss()*.25;V[i3+2]=Math.sin(seq.RA[i])*sp;
+      C[i3]=seq.DC[i3];C[i3+1]=seq.DC[i3+1];C[i3+2]=seq.DC[i3+2];S[i]=Math.min(TS[i],1.3)*(.35+seq.RJ[i]*.45);}
   }
-  if(seq.phase===1&&e>=SQ.S21){seq.phase=2;const st=field.localToWorld(new THREE.Vector3(0,5.15,0));emit(st,90,1.8,1.3,sparkC,.2);chime();}
-  // stardust
   if(e>=SQ.SP1){
-    const damp=Math.exp(-1.1*dt),cf=1-Math.exp(-3*dt),{BASE,H}=SQ;
+    const damp=Math.exp(-2.2*dt),cf=1-Math.exp(-3.2*dt),{BASE,H}=SQ;
     for(let i=0;i<N;i++){const i3=i*3;let gx,gy,gz,rate,fin=false;
-      if(e<SQ.D1){const r=Math.sqrt(seq.RR[i])*4.9;gx=Math.cos(seq.RA[i])*r;gy=BASE+.05+seq.RJ[i]*.14;gz=Math.sin(seq.RA[i])*r;rate=Math.max(0,e-SQ.SP1-.2)/(SQ.D1-SQ.SP1-.2)*2.2;}
-      else if(e<SQ.C1){const r=Math.sqrt(seq.RR[i])*1.2,a=seq.RA[i]+(e-SQ.D1)*1.5;gx=Math.cos(a)*r;gy=BASE+.1+seq.RJ[i]*.5;gz=Math.sin(a)*r;rate=3.4;}
+      if(e<SQ.D1){const u=smooth((e-SQ.SP1)/(SQ.D1-SQ.SP1)),rr=Math.sqrt(seq.RR[i]),r=rr*(6.6-4.2*u),a=seq.RA[i]+(e-SQ.SP1)*(2.4-rr*1.3);
+        gx=Math.cos(a)*r;gy=SQ.TOP-.6+(seq.RJ[i]-.5)*(.55+u*.6);gz=Math.sin(a)*r;rate=3+u*2;}
+      else if(e<SQ.COL){const rr=Math.sqrt(seq.RR[i]),a=seq.RA[i]+(e-SQ.SP1)*2;   // the cloud folds into a column of light
+        gx=Math.cos(a)*rr*2.3;gy=SQ.BASE+1.8+seq.RJ[i]*3.2;gz=Math.sin(a)*rr*2.3;rate=3.6;}
       else{const hN=Math.max(0,Math.min(1.08,(T[i3+1]-BASE)/H));
-        if(e>SQ.O1+hN*1.25+seq.RJ[i]*.15){gx=T[i3];gy=T[i3+1];gz=T[i3+2];rate=3+K[i]*.3;fin=true;}
-        else{gx=seq.CO[i3];gy=seq.CO[i3+1];gz=seq.CO[i3+2];rate=3.6;}}
+        if(e>SQ.O1+hN*SQ.FILL+seq.RJ[i]*.12){gx=T[i3];gy=T[i3+1];gz=T[i3+2];rate=3.4+K[i]*.3;fin=true;}
+        else{const sw=(e-SQ.COL)*.9;const x=seq.CO[i3],z=seq.CO[i3+2],c=Math.cos(sw),s=Math.sin(sw);gx=x*c-z*s;gy=seq.CO[i3+1];gz=x*s+z*c;rate=4.2;}}
       const f=1-Math.exp(-rate*dt);P[i3]+=(gx-P[i3])*f;P[i3+1]+=(gy-P[i3+1])*f;P[i3+2]+=(gz-P[i3+2])*f;
       if(V[i3]||V[i3+1]||V[i3+2]){P[i3]+=V[i3]*dt;P[i3+1]+=V[i3+1]*dt;P[i3+2]+=V[i3+2]*dt;V[i3]*=damp;V[i3+1]*=damp;V[i3+2]*=damp;if(Math.abs(V[i3])+Math.abs(V[i3+1])+Math.abs(V[i3+2])<.01)V[i3]=V[i3+1]=V[i3+2]=0;}
       if(fin){C[i3]+=(TC[i3]-C[i3])*cf;C[i3+1]+=(TC[i3+1]-C[i3+1])*cf;C[i3+2]+=(TC[i3+2]-C[i3+2])*cf;S[i]+=(TS[i]-S[i])*cf;}
-      else if(e>=SQ.C1){const o=1-Math.exp(-4*dt),dim=.5;C[i3]+=(seq.DC[i3]*dim-C[i3])*o;C[i3+1]+=(seq.DC[i3+1]*dim-C[i3+1])*o;C[i3+2]+=(seq.DC[i3+2]*dim-C[i3+2])*o;S[i]+=(Math.min(TS[i],1.2)*.55-S[i])*o;}
+      else if(e>=SQ.COL){const o=1-Math.exp(-4*dt),dim=.6;C[i3]+=(seq.DC[i3]*dim-C[i3])*o;C[i3+1]+=(seq.DC[i3+1]*dim-C[i3+1])*o;C[i3+2]+=(seq.DC[i3+2]*dim-C[i3+2])*o;S[i]+=(Math.min(TS[i],1.2)*.55-S[i])*o;}
     }
     const a=field.geometry.attributes;a.position.needsUpdate=a.aColor.needsUpdate=a.aSize.needsUpdate=true;
   }
-  if(e>=SQ.END){seq.on=false;orb.visible=false;trail.visible=trailGlow.visible=false;morphStart=t-60;colorUntil=t+2.5;colorSnap=false;return false;}
+  { // soft glow behind the dust: a wide flat cloud, then a column, then gone as the cone forms
+    let hv=0,w=1,h=1,y=SQ.TOP-.6;
+    if(e>=SQ.SP1&&e<SQ.D1){const u=smooth((e-SQ.SP1)/(SQ.D1-SQ.SP1)),r=Math.min(1,(e-SQ.SP1)/.25)*(6.6-4.2*u);hv=Math.min(1,(e-SQ.SP1)/.2)*.75;w=r*2.5;h=w*.36;}
+    else if(e>=SQ.D1&&e<SQ.O1+.3){const u=smooth((e-SQ.D1)/(SQ.COL-SQ.D1));hv=.75*(1-smooth((e-SQ.COL)/(SQ.O1+.3-SQ.COL)));w=6-1.4*u;h=w*(.36+.4*u);y=SQ.TOP-.6+(SQ.BASE+3.4-SQ.TOP+.6)*u;}
+    haze.visible=hv>.01;if(haze.visible){haze.material.opacity=hv;haze.scale.set(w,h,1);field.localToWorld(haze.position.set(0,y,0));}
+  }
+  if(seq.phase===1&&e>=SQ.O1+SQ.FILL){seq.phase=2;emit(field.localToWorld(new THREE.Vector3(0,5.15,0)),90,1.8,1.2,sparkC,.2);chime();}
+  if(e>=SQ.END){seq.on=false;orb.visible=haze.visible=false;trail.visible=trailGlow.visible=false;morphStart=t-60;colorUntil=t+2.5;colorSnap=false;return false;}
   return true;
 }
 function tick(){
@@ -1304,8 +1320,9 @@ function tick(){
     let k=0;
     if(!reduceMotion){
       if(document.body.classList.contains('intro'))k=1;
-      else if(seq.on){const e=Math.min(1,(t-seq.t0)/1.9);k=1-(e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2);}}
-    const R=cam.radius*(1-.42*k),ph=cam.phi+.2*k,th=cam.theta-.7*k,ty=cam.target.y-2.2*k;
+    }
+    let R=cam.radius*(1-.42*k),ph=cam.phi+.2*k,th=cam.theta-.7*k,ty=cam.target.y-2.2*k;
+    if(seq.on&&!reduceMotion){const c=seqCam(t,dt);R=cam.radius*c.r;ph=cam.phi+.2*c.k+c.p;th=cam.theta-.7*c.k;ty=c.ty;}
     camera.position.set(cam.target.x+R*Math.sin(ph)*Math.sin(th),ty+R*Math.cos(ph),cam.target.z+R*Math.sin(ph)*Math.cos(th));
     _lookAt.set(cam.target.x,ty,cam.target.z);camera.lookAt(_lookAt);}
   if(field&&gift.done&&field.scale.x!==1){const sc=field.scale.x+(1-field.scale.x)*Math.min(1,dt*1.2);field.scale.setScalar(Math.abs(sc-1)<.002?1:sc);}
@@ -1354,7 +1371,7 @@ function tick(){
   updatePhotos(t,dt);updatePhotoStrings();
   burstK+=((curShape==='burst'?1:0)-burstK)*Math.min(1,dt*1.4);uniforms.uFloat.value=burstK*burstK*(3-2*burstK);
   glowU.uK.value+=(((curShape==='tree')?1:.35)-glowU.uK.value)*.04;
-  rayU.uA.value+=(((curShape==='tree'&&t-morphStart>1.8&&(!seq.on||t-seq.t0>SQ.S21-.1))?1:0)-rayU.uA.value)*.05;rays.quaternion.copy(camera.quaternion);rays.visible=rayU.uA.value>.01;
+  rayU.uA.value+=(((curShape==='tree'&&t-morphStart>1.8&&(!seq.on||t-seq.t0>SQ.O1+SQ.FILL-.1))?1:0)-rayU.uA.value)*.05;rays.quaternion.copy(camera.quaternion);rays.visible=rayU.uA.value>.01;
   if(gesture.on)gestureStep(t);
 
   // auto cycle
